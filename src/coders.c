@@ -1,0 +1,105 @@
+#include "codexion.h"
+#include <stdio.h>
+#include <stdlib.h>
+
+static t_coder	*init_coders(t_sim *sim)
+{
+	t_coder	*coders;
+	int		i;
+	int		count;
+
+	count = sim->config.number_of_coders;
+	//(size_t)-1はその型の最大値
+	//それを'構造体1個のサイズ × 人数'が超えないか確認
+	if ((size_t)count > (size_t)-1 / sizeof(t_coder))
+		return (NULL);
+	coders = malloc(sizeof(t_coder) * (size_t)count);
+	if (!coders)
+		return (NULL);
+	i = 0;
+	//idを各コーダーに付与
+	while (i < count)
+	{
+		coders[i].id = i + 1;
+		coders[i].sim = sim;
+		coders[i].left = &sim->dongles[i];
+		coders[i].right = &sim->dongles[(i + 1) % count];
+		i++;
+	}
+	return (coders);
+}
+
+static void	*coder_routine(void *arg)
+{
+	t_coder	*coder;
+
+	coder = arg;
+	if (!wait_for_start(coder->sim))
+		return (NULL);
+	printf("Coder %d started\n", coder->id);
+	return (NULL);
+}
+
+static int	start_coders(t_coder *coders, int count)
+{
+	int	created;
+
+	created = 0;
+	//人数分のスレッドを立ち上げ
+	while (created < count)
+	{
+		if (pthread_create(&coders[created].thread, NULL,
+				coder_routine, &coders[created]) != 0)
+			break ;
+		created++;
+	}
+	return (created);
+}
+
+static int	join_coders(t_coder *coders, int created)
+{
+	int	i;
+	int	success;
+
+	i = 0;
+	success = 1;
+	//人数分のスレッドをjoin
+	while (i < created)
+	{
+		if (pthread_join(coders[i].thread, NULL) != 0)
+			success = 0;
+		i++;
+	}
+	return (success);
+}
+
+int	run_coders(const t_config *config)
+{
+	t_sim	*sim;
+	int		created;
+	int		success;
+
+	if (!config || config->number_of_coders < 1)
+		return (0);
+	if (config->number_of_compiles_required == 0)
+		return (1);
+	sim = init_sim(config);
+	if (!sim)
+		return (0);
+	//配列確保
+	sim->coders = init_coders(sim);
+	if (!sim->coders)
+	{
+		destroy_sim(sim);
+		return (0);
+	}
+	//コーダースレッド立ち上げ、成功人数を返す
+	created = start_coders(sim->coders, config->number_of_coders);
+	success = release_start(sim, created != config->number_of_coders);
+	//コーダー人数分のjoin実行。失敗したら0を返す
+	if (!join_coders(sim->coders, created))
+		return (0);
+	success = success && !sim->stopped;
+	destroy_sim(sim);
+	return (success);
+}
