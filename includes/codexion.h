@@ -2,6 +2,7 @@
 # define CODEXION_H
 
 # include <pthread.h>
+# include <time.h>
 
 typedef enum e_scheduler
 {
@@ -23,6 +24,15 @@ typedef struct s_config
 
 typedef struct s_sim	t_sim;
 
+typedef enum e_coder_state
+{
+	CODER_WAITING,
+	CODER_COMPILING,
+	CODER_DEBUGGING,
+	CODER_REFACTORING,
+	CODER_FINISHED
+}	t_coder_state;
+
 typedef struct s_dongle
 {
 	int				id;
@@ -38,6 +48,9 @@ typedef struct s_coder
 	t_sim		*sim;
 	t_dongle	*left;
 	t_dongle	*right;
+	t_coder_state	state;
+	int			compile_count;
+	long long	last_compile_start;
 }	t_coder;
 
 struct s_sim
@@ -48,9 +61,12 @@ struct s_sim
 	int				dongles_initialized;
 	int				started;
 	int				stopped;
+	int				failed;
+	int				completed_coders;
 	long long		start_time;
 	pthread_mutex_t	mutex;
 	pthread_cond_t	condition;
+	pthread_mutex_t	log_mutex;
 };
 
 int	parse_config(int argc, char **argv, t_config *config);
@@ -61,5 +77,17 @@ int		wait_for_start(t_sim *sim);
 int		release_start(t_sim *sim, int abort_start);
 int		init_dongles(t_sim *sim);
 void	destroy_dongles(t_sim *sim);
+int		lock_dongles(t_coder *coder);
+int		unlock_dongles(t_coder *coder);
+int		take_dongles(t_coder *coder);
+int		release_dongles(t_coder *coder);
+int		wait_dongle_change_locked(t_sim *sim, long long available_at);
+void	stop_sim_locked(t_sim *sim, int failed);
+int		get_action_timing(long long duration_ms, long long *now_ms,
+			struct timespec *deadline);
+int		wait_until_locked(t_sim *sim, const struct timespec *deadline);
+int		perform_action(t_coder *coder, t_coder_state state,
+			long long duration_ms);
+void	run_actions(t_coder *coder);
 
 #endif

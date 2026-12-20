@@ -13,6 +13,7 @@ int	init_dongles(t_sim *sim)
 	if (!sim->dongles)
 		return (0);
 	i = 0;
+	//ドングルの各値の初期化、採番
 	while (i < count)
 	{
 		sim->dongles[i].id = i;
@@ -36,4 +37,47 @@ void	destroy_dongles(t_sim *sim)
 	}
 	free(sim->dongles);
 	sim->dongles = NULL;
+}
+
+/* Caller holds sim->mutex; the two dongles must be distinct. */
+int	lock_dongles(t_coder *coder)
+{
+	t_dongle	*first;
+	t_dongle	*second;
+
+	first = coder->left;
+	second = coder->right;
+	if (first->id > second->id)
+	{
+		first = coder->right;
+		second = coder->left;
+	}
+	if (pthread_mutex_lock(&first->mutex) != 0)
+		return (0);
+	if (pthread_mutex_lock(&second->mutex) != 0)
+	{
+		pthread_mutex_unlock(&first->mutex);
+		return (0);
+	}
+	return (1);
+}
+
+/* Release in reverse ID order, before sleeping on sim->condition. */
+int	unlock_dongles(t_coder *coder)
+{
+	t_dongle	*first;
+	t_dongle	*second;
+	int			success;
+
+	first = coder->left;
+	second = coder->right;
+	if (first->id > second->id)
+	{
+		first = coder->right;
+		second = coder->left;
+	}
+	success = (pthread_mutex_unlock(&second->mutex) == 0);
+	if (pthread_mutex_unlock(&first->mutex) != 0)
+		success = 0;
+	return (success);
 }

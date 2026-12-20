@@ -1,0 +1,70 @@
+#include "codexion.h"
+
+static int	record_compile_completion(t_coder *coder)
+{
+	t_sim	*sim;
+	int		keep_running;
+
+	sim = coder->sim;
+	pthread_mutex_lock(&sim->mutex);
+	//要求コンパイル回数より少ない場合、コンパイル回数を増やす
+	if (coder->compile_count < sim->config.number_of_compiles_required)
+	{
+		coder->compile_count++;
+		//要求コンパイル回数を満たした場合、達成人数を増やす
+		if (coder->compile_count == sim->config.number_of_compiles_required)
+			sim->completed_coders++;
+	}
+	//要求コンパイル済み人数を満たした場合、停止
+	if (sim->completed_coders == sim->config.number_of_coders)
+		stop_sim_locked(sim, 0);
+	//続行できるかを確認し、ロック解除
+	keep_running = !sim->stopped;
+	pthread_mutex_unlock(&sim->mutex);
+	return (keep_running);
+}
+
+static int	compile_code(t_coder *coder)
+{
+	int	completed;
+
+	if (!take_dongles(coder))
+		return (0);
+	completed = perform_action(coder, CODER_COMPILING,
+			coder->sim->config.time_to_compile);
+	if (!release_dongles(coder))
+		return (0);
+	if (!completed)
+		return (0);
+	return (record_compile_completion(coder));
+}
+
+static int	debug_code(t_coder *coder)
+{
+	return (perform_action(coder, CODER_DEBUGGING,
+			coder->sim->config.time_to_debug));
+}
+
+static int	refactor_code(t_coder *coder)
+{
+	return (perform_action(coder, CODER_REFACTORING,
+			coder->sim->config.time_to_refactor));
+}
+
+void	run_actions(t_coder *coder)
+{
+	//コーダーの行動ループ
+	//ループの中断、再開を組み合わせてコーダーの交代
+	while (1)
+	{
+		if (!compile_code(coder))
+			break ;
+		if (!debug_code(coder))
+			break ;
+		if (!refactor_code(coder))
+			break ;
+	}
+	pthread_mutex_lock(&coder->sim->mutex);
+	coder->state = CODER_FINISHED;
+	pthread_mutex_unlock(&coder->sim->mutex);
+}

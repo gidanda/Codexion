@@ -4,7 +4,8 @@ CC = cc
 CFLAGS = -Wall -Wextra -Werror -pthread
 CPPFLAGS = -Iincludes
 
-SRCS = src/main.c src/config.c src/coders.c src/simulation.c src/dongles.c
+SRCS = src/main.c src/config.c src/coders.c src/simulation.c src/dongles.c \
+	src/actions.c src/perform_action.c src/action_time.c src/dongle_access.c
 OBJS = $(SRCS:.c=.o)
 DEPS = $(OBJS:.o=.d)
 

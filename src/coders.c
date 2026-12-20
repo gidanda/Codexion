@@ -24,6 +24,9 @@ static t_coder	*init_coders(t_sim *sim)
 		coders[i].sim = sim;
 		coders[i].left = &sim->dongles[i];
 		coders[i].right = &sim->dongles[(i + 1) % count];
+		coders[i].state = CODER_WAITING;
+		coders[i].compile_count = 0;
+		coders[i].last_compile_start = 0;
 		i++;
 	}
 	return (coders);
@@ -36,7 +39,7 @@ static void	*coder_routine(void *arg)
 	coder = arg;
 	if (!wait_for_start(coder->sim))
 		return (NULL);
-	printf("Coder %d started\n", coder->id);
+	run_actions(coder);
 	return (NULL);
 }
 
@@ -99,7 +102,7 @@ int	run_coders(const t_config *config)
 	//コーダー人数分のjoin実行。失敗したら0を返す
 	if (!join_coders(sim->coders, created))
 		return (0);
-	success = success && !sim->stopped;
+	success = success && !sim->failed;
 	destroy_sim(sim);
 	return (success);
 }

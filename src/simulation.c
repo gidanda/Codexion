@@ -15,6 +15,8 @@ t_sim	*init_sim(const t_config *config)
 	sim->dongles_initialized = 0;
 	sim->started = 0;
 	sim->stopped = 0;
+	sim->failed = 0;
+	sim->completed_coders = 0;
 	sim->start_time = 0;
 	if (pthread_mutex_init(&sim->mutex, NULL) != 0)
 	{
@@ -23,6 +25,13 @@ t_sim	*init_sim(const t_config *config)
 	}
 	if (pthread_cond_init(&sim->condition, NULL) != 0)
 	{
+		pthread_mutex_destroy(&sim->mutex);
+		free(sim);
+		return (NULL);
+	}
+	if (pthread_mutex_init(&sim->log_mutex, NULL) != 0)
+	{
+		pthread_cond_destroy(&sim->condition);
 		pthread_mutex_destroy(&sim->mutex);
 		free(sim);
 		return (NULL);
@@ -39,6 +48,7 @@ void	destroy_sim(t_sim *sim)
 {
 	pthread_cond_destroy(&sim->condition);
 	pthread_mutex_destroy(&sim->mutex);
+	pthread_mutex_destroy(&sim->log_mutex);
 	free(sim->coders);
 	destroy_dongles(sim);
 	free(sim);
@@ -55,8 +65,7 @@ int	wait_for_start(t_sim *sim)
 	{
 		if (pthread_cond_wait(&sim->condition, &sim->mutex) != 0)
 		{
-			sim->stopped = 1;
-			pthread_cond_broadcast(&sim->condition);
+			stop_sim_locked(sim, 1);
 		}
 	}
 	can_start = sim->started && !sim->stopped;
@@ -71,7 +80,7 @@ int	release_start(t_sim *sim, int abort_start)
 
 	pthread_mutex_lock(&sim->mutex);
 	if (abort_start || sim->stopped || gettimeofday(&now, NULL) != 0)
-		sim->stopped = 1;
+		stop_sim_locked(sim, 1);
 	else
 	{
 		sim->start_time = (long long)now.tv_sec * 1000 + now.tv_usec / 1000;
@@ -81,4 +90,13 @@ int	release_start(t_sim *sim, int abort_start)
 	pthread_cond_broadcast(&sim->condition);
 	pthread_mutex_unlock(&sim->mutex);
 	return (success);
+}
+
+/* Caller must hold sim->mutex. */
+void	stop_sim_locked(t_sim *sim, int failed)
+{
+	sim->stopped = 1;
+	if (failed)
+		sim->failed = 1;
+	pthread_cond_broadcast(&sim->condition);
 }
