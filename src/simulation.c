@@ -18,6 +18,7 @@ t_sim	*init_sim(const t_config *config)
 	sim->failed = 0;
 	sim->completed_coders = 0;
 	sim->start_time = 0;
+	sim->next_arrival_order = 0;
 	if (pthread_mutex_init(&sim->mutex, NULL) != 0)
 	{
 		free(sim);

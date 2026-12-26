@@ -24,6 +24,19 @@ typedef struct s_config
 
 typedef struct s_sim	t_sim;
 
+typedef struct s_request
+{
+	int					coder_id;
+	unsigned long long	arrival_order;
+	long long			deadline;
+}	t_request;
+
+typedef struct s_heap
+{
+	t_request	*items[2];
+	int			size;
+}	t_heap;
+
 typedef enum e_coder_state
 {
 	CODER_WAITING,
@@ -38,6 +51,7 @@ typedef struct s_dongle
 	int				id;
 	int				holder_id;
 	long long		available_at;
+	t_heap			requests;
 	pthread_mutex_t	mutex;
 }	t_dongle;
 
@@ -51,6 +65,7 @@ typedef struct s_coder
 	t_coder_state	state;
 	int			compile_count;
 	long long	last_compile_start;
+	t_request	request;
 }	t_coder;
 
 struct s_sim
@@ -64,6 +79,7 @@ struct s_sim
 	int				failed;
 	int				completed_coders;
 	long long		start_time;
+	unsigned long long	next_arrival_order;
 	pthread_t		monitor_thread;
 	pthread_mutex_t	mutex;
 	pthread_cond_t	condition;
@@ -95,5 +111,9 @@ int		can_compile_locked(t_coder *coder, long long now);
 void	finish_sim_locked(t_sim *sim);
 void	wait_for_stop_locked(t_sim *sim);
 void	*monitor_routine(void *arg);
+void	heap_init(t_heap *heap);
+int		heap_push(t_heap *heap, t_request *request, t_scheduler scheduler);
+t_request	*heap_peek(const t_heap *heap);
+int		heap_remove(t_heap *heap, const t_request *request);
 
 #endif
