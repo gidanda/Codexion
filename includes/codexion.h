@@ -115,5 +115,6 @@ void	heap_init(t_heap *heap);
 int		heap_push(t_heap *heap, t_request *request, t_scheduler scheduler);
 t_request	*heap_peek(const t_heap *heap);
 int		heap_remove(t_heap *heap, const t_request *request);
+int		register_request(t_coder *coder);
 
 #endif
