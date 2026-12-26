@@ -17,7 +17,7 @@ static int	record_compile_completion(t_coder *coder)
 	}
 	//要求コンパイル済み人数を満たした場合、停止
 	if (sim->completed_coders == sim->config.number_of_coders)
-		stop_sim_locked(sim, 0);
+		finish_sim_locked(sim);
 	//続行できるかを確認し、ロック解除
 	keep_running = !sim->stopped;
 	pthread_mutex_unlock(&sim->mutex);
@@ -65,6 +65,7 @@ void	run_actions(t_coder *coder)
 			break ;
 	}
 	pthread_mutex_lock(&coder->sim->mutex);
+	wait_for_stop_locked(coder->sim);
 	coder->state = CODER_FINISHED;
 	pthread_mutex_unlock(&coder->sim->mutex);
 }

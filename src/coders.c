@@ -98,9 +98,19 @@ int	run_coders(const t_config *config)
 	}
 	//コーダースレッド立ち上げ、成功人数を返す
 	created = start_coders(sim->coders, config->number_of_coders);
-	success = release_start(sim, created != config->number_of_coders);
+	success = 0;
+	if (created == config->number_of_coders)
+		success = (pthread_create(&sim->monitor_thread, NULL,
+				monitor_routine, sim) == 0);
+	release_start(sim, !success);
 	//コーダー人数分のjoin実行。失敗したら0を返す
 	if (!join_coders(sim->coders, created))
+	{
+		if (success)
+			pthread_join(sim->monitor_thread, NULL);
+		return (0);
+	}
+	if (success && pthread_join(sim->monitor_thread, NULL) != 0)
 		return (0);
 	success = success && !sim->failed;
 	destroy_sim(sim);

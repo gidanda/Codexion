@@ -64,6 +64,7 @@ struct s_sim
 	int				failed;
 	int				completed_coders;
 	long long		start_time;
+	pthread_t		monitor_thread;
 	pthread_mutex_t	mutex;
 	pthread_cond_t	condition;
 	pthread_mutex_t	log_mutex;
@@ -89,5 +90,10 @@ int		wait_until_locked(t_sim *sim, const struct timespec *deadline);
 int		perform_action(t_coder *coder, t_coder_state state,
 			long long duration_ms);
 void	run_actions(t_coder *coder);
+long long	coder_deadline(t_coder *coder);
+int		can_compile_locked(t_coder *coder, long long now);
+void	finish_sim_locked(t_sim *sim);
+void	wait_for_stop_locked(t_sim *sim);
+void	*monitor_routine(void *arg);
 
 #endif

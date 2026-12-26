@@ -64,3 +64,13 @@ int	wait_dongle_change_locked(t_sim *sim, long long available_at)
 		stop_sim_locked(sim, 1);
 	return (!sim->stopped);
 }
+
+/* Caller holds sim->mutex; return with it held after global stop. */
+void	wait_for_stop_locked(t_sim *sim)
+{
+	while (!sim->stopped)
+	{
+		if (pthread_cond_wait(&sim->condition, &sim->mutex) != 0)
+			stop_sim_locked(sim, 1);
+	}
+}

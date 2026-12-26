@@ -31,7 +31,8 @@ int	perform_action(t_coder *coder, t_coder_state state, long long duration_ms)
 		&& !get_action_timing(duration_ms, &now, &deadline))
 		stop_sim_locked(coder->sim, 1);
 	completed = 0;
-	if (!coder->sim->stopped)
+	if (!coder->sim->stopped && (state != CODER_COMPILING
+			|| can_compile_locked(coder, now)))
 	{
 		//state、時刻更新
 		coder->state = state;
@@ -39,9 +40,12 @@ int	perform_action(t_coder *coder, t_coder_state state, long long duration_ms)
 			coder->last_compile_start = now;
 		//ログ出力
 		log_action(coder, state, now);
+		if (state == CODER_COMPILING
+			&& pthread_cond_broadcast(&coder->sim->condition) != 0)
+			stop_sim_locked(coder->sim, 1);
 		//durationが0なら何もしない。0以外なら実際に待つ
-		completed = (duration_ms == 0);
-		if (!completed)
+		completed = !coder->sim->stopped && (duration_ms == 0);
+		if (!completed && !coder->sim->stopped)
 			completed = wait_until_locked(coder->sim, &deadline);
 	}
 	pthread_mutex_unlock(&coder->sim->mutex);
