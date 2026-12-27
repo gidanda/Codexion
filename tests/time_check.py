@@ -97,6 +97,7 @@ def check(stdout, stderr, observed_burnout, args):
     summary = json.loads(stderr)
     assert min(summary["action_min_ns"]) >= 0, summary
     assert summary["cooldown_min_ms"] >= 0, summary
+    assert summary["cooldown_deadline_min_ns"] >= 0, summary
     previous = {coder: 0 for coder in range(1, args[0] + 1)}
     phase = dict(previous)
     phases = ["has taken a dongle", "has taken a dongle", "is compiling",
@@ -144,6 +145,8 @@ def main():
     parser.add_argument("--output", type=Path, default=Path("/tmp/codexion-time-check"))
     parser.add_argument("--repetitions", type=int, default=3)
     parser.add_argument("--metadata-only", action="store_true")
+    parser.add_argument("--burnout-only", action="store_true")
+    parser.add_argument("--cooldown-only", action="store_true")
     options = parser.parse_args()
     assert options.repetitions > 0
     output = options.output.resolve()
@@ -166,8 +169,11 @@ def main():
         ("sixtyfour-stop", [64, 30, 1000, 0, 0, 2, 0], True),
         ("one28-stop", [128, 30, 1000, 0, 0, 2, 0], True),
     ]
-    if options.metadata_only:
+    if options.metadata_only or options.burnout_only:
         cases = [case for case in cases if case[2]]
+    if options.cooldown_only:
+        assert not options.metadata_only and not options.burnout_only
+        cases = [case for case in cases if not case[2]]
     report = {"metadata_only": options.metadata_only, "runs": [],
               "timestamp_over_10ms": 0, "print_over_10ms": 0,
               "print_samples": 0, "delivery_over_10ms": 0,

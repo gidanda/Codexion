@@ -161,7 +161,7 @@ static void	test_reuse_and_cooldown(void)
 	t_sim		*sim = fixture(SCHEDULER_EDF, 12);
 	t_coder		*a = &sim->coders[0];
 	struct timespec unused;
-	long long	available_at;
+	struct timespec	available_at;
 	long long	now;
 
 	assert(take_dongles(a));
@@ -170,7 +170,7 @@ static void	test_reuse_and_cooldown(void)
 	available_at = a->left->available_at;
 	assert(take_dongles(a));
 	assert(get_action_timing(0, &now, &unused));
-	assert(now >= available_at);
+	assert(!timespec_before(&unused, &available_at));
 	assert_empty(sim);
 	assert(sim->next_arrival_order == 2);
 	assert(release_dongles(a));

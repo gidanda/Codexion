@@ -12,28 +12,29 @@ static void	log_dongles(t_coder *coder, long long now)
 }
 
 /* Caller holds sim->mutex. No ownership is changed unless both are ready. */
-static int	try_take_dongles(t_coder *coder, long long *available_at,
+static int	try_take_dongles(t_coder *coder, struct timespec *available_at,
 		int *registered)
 {
-	struct timespec	unused;
+	struct timespec	current;
 	long long		now;
 	int				taken;
 
 	if (!lock_dongles(coder))
 		return (-1);
 	taken = 0;
-	*available_at = 0;
-	if (!get_action_timing(0, &now, &unused))
+	available_at->tv_sec = 0;
+	available_at->tv_nsec = 0;
+	if (!get_action_timing(0, &now, &current))
 		taken = -1;
 	else if (request_has_priority(coder)
 		&& !coder->left->holder_id && !coder->right->holder_id)
 	{
 		//利用可能時刻取得
 		*available_at = coder->left->available_at;
-		if (coder->right->available_at > *available_at)
+		if (timespec_before(available_at, &coder->right->available_at))
 			*available_at = coder->right->available_at;
 		//時刻条件満たしてたら保持者id更新
-		if (now >= *available_at)
+		if (!timespec_before(&current, available_at))
 		{
 			taken = -1;
 			if (remove_request_locked(coder))
@@ -57,9 +58,10 @@ static int	try_take_dongles(t_coder *coder, long long *available_at,
 
 int	take_dongles(t_coder *coder)
 {
-	long long	available_at;
-	int			taken;
-	int			registered;
+	struct timespec	available_at;
+	const struct timespec	*deadline;
+	int				taken;
+	int				registered;
 
 	pthread_mutex_lock(&coder->sim->mutex);
 	coder->state = CODER_WAITING;
@@ -73,14 +75,20 @@ int	take_dongles(t_coder *coder)
 	}
 	while (!coder->sim->stopped && !taken)
 	{
-		available_at = 0;
+		available_at.tv_sec = 0;
+		available_at.tv_nsec = 0;
 		if (registered)
 		//taken=0:まだ取得できない、1:両方取得できた、-1:エラー
 			taken = try_take_dongles(coder, &available_at, &registered);
 		if (taken < 0)
 			stop_sim_locked(coder->sim, 1);
 		else if (!taken)
-			wait_dongle_change_locked(coder->sim, available_at);
+		{
+			deadline = NULL;
+			if (available_at.tv_sec || available_at.tv_nsec)
+				deadline = &available_at;
+			wait_dongle_change_locked(coder->sim, deadline);
+		}
 	}
 	if (registered)
 	{
@@ -100,7 +108,7 @@ int	take_dongles(t_coder *coder)
 
 static int	clear_holders(t_coder *coder)
 {
-	struct timespec	unused;
+	struct timespec	deadline;
 	long long		now;
 	int				success;
 
@@ -108,12 +116,12 @@ static int	clear_holders(t_coder *coder)
 		|| coder->right->holder_id != coder->id)
 		return (0);
 	success = get_action_timing(coder->sim->config.dongle_cooldown,
-			&now, &unused);
+			&now, &deadline);
 	coder->left->holder_id = 0;
 	coder->right->holder_id = 0;
 	if (success)
 	{
-		coder->left->available_at = now + coder->sim->config.dongle_cooldown;
+		coder->left->available_at = deadline;
 		coder->right->available_at = coder->left->available_at;
 	}
 	return (success);

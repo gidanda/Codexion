@@ -12,6 +12,7 @@ static int				wait_calls;
 static int				notifications;
 static int				wait_failure;
 static int				stop_on_timeout;
+static int				advance_clock;
 static t_sim			*waiting_sim;
 
 /* Only action_time.c is compiled with clock_gettime and timedwait replaced. */
@@ -37,6 +38,8 @@ int	test_cond_timedwait(pthread_cond_t *condition, pthread_mutex_t *mutex,
 		return (0);
 	if (stop_on_timeout)
 		stop_sim_locked(waiting_sim, 0);
+	if (advance_clock)
+		fake_time = *deadline;
 	return (ETIMEDOUT);
 }
 
@@ -96,13 +99,13 @@ static void	test_wait_deadlines(void)
 	assert(wait_calls == 4);
 	wait_calls = 0;
 	notifications = 0;
-	expected_deadline = (struct timespec){1, 501000000};
+	expected_deadline = (struct timespec){1, 501123456};
 	deadline = expected_deadline;
-	assert(wait_dongle_change_locked(sim, 1501));
+	assert(wait_dongle_change_locked(sim, &deadline));
 	assert(wait_calls == 1);
 	wait_calls = 0;
 	notifications = 1;
-	assert(wait_dongle_change_locked(sim, 1501));
+	assert(wait_dongle_change_locked(sim, &deadline));
 	assert(wait_calls == 1);
 	wait_calls = 0;
 	notifications = 0;
@@ -146,6 +149,16 @@ static void	test_burnout_boundaries(void)
 	assert(pthread_mutex_unlock(&sim->mutex) == 0);
 	assert(pthread_join(monitor, NULL) == 0);
 	destroy_sim(sim);
+	sim = fixture();
+	waiting_sim = sim;
+	fake_time = (struct timespec){1, 500000000};
+	expected_deadline = (struct timespec){1, 501000000};
+	wait_calls = 0;
+	advance_clock = 1;
+	monitor_routine(sim);
+	assert(wait_calls == 1 && sim->stopped && !sim->failed);
+	advance_clock = 0;
+	destroy_sim(sim);
 }
 
 static void	test_zero_action(void)
@@ -164,6 +177,7 @@ static void	test_zero_action(void)
 }
 
 /* Reproduce the integer-ms cooldown rounding; do not hide it as OS jitter. */
+/* Regression: the old early instant now waits for the exact deadline. */
 static void	test_cooldown_rounding(void)
 {
 	t_config	config = {2, 500, 0, 0, 0, 1, 10, SCHEDULER_EDF};
@@ -173,23 +187,84 @@ static void	test_cooldown_rounding(void)
 	assert(sim);
 	sim->start_time = 1000;
 	sim->started = 1;
+	sim->initial_requests_registered = 2;
 	sim->coders = malloc(2 * sizeof(t_coder));
 	assert(sim->coders);
 	sim->coders[0] = (t_coder){.id = 1, .sim = sim,
 		.left = &sim->dongles[0], .right = &sim->dongles[1],
-		.request = {1, 0, 0}};
+		.request = {1, 0, 0}, .initial_request_done = 1};
 	coder = &sim->coders[0];
 	coder->left->holder_id = 1;
 	coder->right->holder_id = 1;
 	fake_time = (struct timespec){1, 900000};
 	assert(release_dongles(coder));
-	assert(coder->left->available_at == 1010);
-	assert(coder->right->available_at == 1010);
+	assert(coder->left->available_at.tv_sec == 1);
+	assert(coder->left->available_at.tv_nsec == 10900000);
+	assert(!timespec_before(&coder->left->available_at,
+			&coder->right->available_at));
+	assert(!timespec_before(&coder->right->available_at,
+			&coder->left->available_at));
+	waiting_sim = sim;
+	expected_deadline = coder->left->available_at;
+	wait_calls = 0;
+	advance_clock = 1;
 	fake_time = (struct timespec){1, 10000000};
 	assert(take_dongles(coder));
-	assert(1010000000LL - 1000900000LL == 9100000);
+	assert(wait_calls == 1);
+	assert(fake_time.tv_sec == 1 && fake_time.tv_nsec == 10900000);
 	assert(release_dongles(coder));
+	expected_deadline = coder->left->available_at;
+	wait_calls = 0;
+	fake_time = (struct timespec){1, 20899999};
+	assert(take_dongles(coder));
+	assert(wait_calls == 1 && fake_time.tv_nsec == 20900000);
+	fake_time = (struct timespec){1, 999900000};
+	assert(release_dongles(coder));
+	assert(coder->left->available_at.tv_sec == 2);
+	assert(coder->left->available_at.tv_nsec == 9900000);
+	expected_deadline = coder->left->available_at;
+	wait_calls = 0;
+	fake_time = (struct timespec){2, 9899999};
+	assert(take_dongles(coder));
+	assert(wait_calls == 1);
+	assert(fake_time.tv_sec == 2 && fake_time.tv_nsec == 9900000);
+	sim->config.dongle_cooldown = 0;
+	assert(release_dongles(coder));
+	wait_calls = 0;
+	assert(take_dongles(coder));
+	assert(wait_calls == 0);
+	assert(release_dongles(coder));
+	coder->left->available_at = (struct timespec){2, 9900100};
+	coder->right->available_at = (struct timespec){2, 9900101};
+	expected_deadline = coder->right->available_at;
+	fake_time = coder->left->available_at;
+	wait_calls = 0;
+	assert(take_dongles(coder));
+	assert(wait_calls == 1 && fake_time.tv_nsec == 9900101);
+	assert(release_dongles(coder));
+	coder->left->available_at = (struct timespec){3, 0};
+	coder->right->available_at = (struct timespec){2, 999999999};
+	expected_deadline = coder->left->available_at;
+	fake_time = coder->right->available_at;
+	wait_calls = 0;
+	assert(take_dongles(coder));
+	assert(wait_calls == 1 && fake_time.tv_sec == 3 && fake_time.tv_nsec == 0);
+	assert(release_dongles(coder));
+	advance_clock = 0;
 	destroy_sim(sim);
+}
+
+static void	test_timespec_order(void)
+{
+	struct timespec	a = {1, 999999999};
+	struct timespec	b = {2, 0};
+
+	assert(timespec_before(&a, &b));
+	assert(!timespec_before(&b, &a));
+	assert(!timespec_before(&a, &a));
+	b = a;
+	b.tv_nsec--;
+	assert(timespec_before(&b, &a));
 }
 
 int	main(void)
@@ -199,6 +274,7 @@ int	main(void)
 	test_burnout_boundaries();
 	test_zero_action();
 	test_cooldown_rounding();
+	test_timespec_order();
 	puts("Deadline arithmetic, fixed waits, boundary rules and zero action passed.");
 	return (0);
 }

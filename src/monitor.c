@@ -60,7 +60,7 @@ void	*monitor_routine(void *arg)
 {
 	t_sim			*sim;
 	t_coder			*coder;
-	struct timespec	unused;
+	struct timespec	deadline;
 	long long		now;
 
 	sim = arg;
@@ -70,7 +70,7 @@ void	*monitor_routine(void *arg)
 	while (!sim->stopped)
 	{
 		coder = earliest_coder(sim);
-		if (!get_action_timing(0, &now, &unused))
+		if (!get_action_timing(0, &now, &deadline))
 			stop_sim_locked(sim, 1);
 		else if (now > coder_deadline(coder))
 		{
@@ -80,7 +80,11 @@ void	*monitor_routine(void *arg)
 			stop_sim_locked(sim, 0);
 		}
 		else
-			wait_dongle_change_locked(sim, coder_deadline(coder) + 1);
+		{
+			deadline.tv_sec = (coder_deadline(coder) + 1) / 1000;
+			deadline.tv_nsec = ((coder_deadline(coder) + 1) % 1000) * 1000000;
+			wait_dongle_change_locked(sim, &deadline);
+		}
 	}
 	pthread_mutex_unlock(&sim->mutex);
 	return (NULL);

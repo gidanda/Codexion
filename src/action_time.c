@@ -46,20 +46,15 @@ int	wait_until_locked(t_sim *sim, const struct timespec *deadline)
 }
 
 /* Caller holds sim->mutex and no dongle mutex. Recheck after each wake. */
-int	wait_dongle_change_locked(t_sim *sim, long long available_at)
+int	wait_dongle_change_locked(t_sim *sim, const struct timespec *deadline)
 {
-	struct timespec	deadline;
-	int				result;
+	int	result;
 
-	if (available_at == 0)
+	if (!deadline)
 		result = pthread_cond_wait(&sim->condition, &sim->mutex);
 	else
-	{
-		deadline.tv_sec = available_at / 1000;
-		deadline.tv_nsec = (available_at % 1000) * 1000000;
 		result = pthread_cond_timedwait(&sim->condition, &sim->mutex,
-				&deadline);
-	}
+				deadline);
 	if (result != 0 && result != ETIMEDOUT)
 		stop_sim_locked(sim, 1);
 	return (!sim->stopped);
@@ -73,4 +68,11 @@ void	wait_for_stop_locked(t_sim *sim)
 		if (pthread_cond_wait(&sim->condition, &sim->mutex) != 0)
 			stop_sim_locked(sim, 1);
 	}
+}
+
+int	timespec_before(const struct timespec *a, const struct timespec *b)
+{
+	if (a->tv_sec != b->tv_sec)
+		return (a->tv_sec < b->tv_sec);
+	return (a->tv_nsec < b->tv_nsec);
 }

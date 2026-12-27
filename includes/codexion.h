@@ -50,7 +50,7 @@ typedef struct s_dongle
 {
 	int				id;
 	int				holder_id;
-	long long		available_at;
+	struct timespec	available_at;
 	t_heap			requests;
 	pthread_mutex_t	mutex;
 }	t_dongle;
@@ -100,7 +100,9 @@ int		lock_dongles(t_coder *coder);
 int		unlock_dongles(t_coder *coder);
 int		take_dongles(t_coder *coder);
 int		release_dongles(t_coder *coder);
-int		wait_dongle_change_locked(t_sim *sim, long long available_at);
+int		wait_dongle_change_locked(t_sim *sim,
+			const struct timespec *deadline);
+int		timespec_before(const struct timespec *a, const struct timespec *b);
 void	stop_sim_locked(t_sim *sim, int failed);
 int		get_action_timing(long long duration_ms, long long *now_ms,
 			struct timespec *deadline);

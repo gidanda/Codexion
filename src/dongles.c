@@ -18,7 +18,8 @@ int	init_dongles(t_sim *sim)
 	{
 		sim->dongles[i].id = i;
 		sim->dongles[i].holder_id = 0;
-		sim->dongles[i].available_at = 0;
+		sim->dongles[i].available_at.tv_sec = 0;
+		sim->dongles[i].available_at.tv_nsec = 0;
 		heap_init(&sim->dongles[i].requests);
 		if (pthread_mutex_init(&sim->dongles[i].mutex, NULL) != 0)
 			return (0);
