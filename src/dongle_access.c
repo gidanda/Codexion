@@ -12,7 +12,8 @@ static void	log_dongles(t_coder *coder, long long now)
 }
 
 /* Caller holds sim->mutex. No ownership is changed unless both are ready. */
-static int	try_take_dongles(t_coder *coder, long long *available_at)
+static int	try_take_dongles(t_coder *coder, long long *available_at,
+		int *registered)
 {
 	struct timespec	unused;
 	long long		now;
@@ -24,7 +25,8 @@ static int	try_take_dongles(t_coder *coder, long long *available_at)
 	*available_at = 0;
 	if (!get_action_timing(0, &now, &unused))
 		taken = -1;
-	else if (!coder->left->holder_id && !coder->right->holder_id)
+	else if (request_has_priority(coder)
+		&& !coder->left->holder_id && !coder->right->holder_id)
 	{
 		//利用可能時刻取得
 		*available_at = coder->left->available_at;
@@ -33,14 +35,23 @@ static int	try_take_dongles(t_coder *coder, long long *available_at)
 		//時刻条件満たしてたら保持者id更新
 		if (now >= *available_at)
 		{
-			coder->left->holder_id = coder->id;
-			coder->right->holder_id = coder->id;
-			taken = 1;
-			log_dongles(coder, now);
+			taken = -1;
+			if (remove_request_locked(coder))
+			{
+				*registered = 0;
+				coder->left->holder_id = coder->id;
+				coder->right->holder_id = coder->id;
+				taken = 1;
+				log_dongles(coder, now);
+			}
 		}
 	}
 	if (!unlock_dongles(coder))
-		return (-1);
+	{
+		stop_sim_locked(coder->sim, 1);
+		if (taken != 1)
+			return (-1);
+	}
 	return (taken);
 }
 
@@ -48,20 +59,40 @@ int	take_dongles(t_coder *coder)
 {
 	long long	available_at;
 	int			taken;
+	int			registered;
 
 	pthread_mutex_lock(&coder->sim->mutex);
 	coder->state = CODER_WAITING;
 	taken = 0;
+	registered = 0;
+	if (!coder->sim->stopped && coder->left != coder->right)
+	{
+		registered = register_coder_request(coder);
+		if (!registered && !coder->sim->stopped)
+			stop_sim_locked(coder->sim, 1);
+	}
 	while (!coder->sim->stopped && !taken)
 	{
 		available_at = 0;
-		if (coder->left != coder->right)
+		if (registered)
 		//taken=0:まだ取得できない、1:両方取得できた、-1:エラー
-			taken = try_take_dongles(coder, &available_at);
+			taken = try_take_dongles(coder, &available_at, &registered);
 		if (taken < 0)
 			stop_sim_locked(coder->sim, 1);
 		else if (!taken)
 			wait_dongle_change_locked(coder->sim, available_at);
+	}
+	if (registered)
+	{
+		if (!lock_dongles(coder))
+			stop_sim_locked(coder->sim, 1);
+		else
+		{
+			if (!remove_request_locked(coder))
+				stop_sim_locked(coder->sim, 1);
+			if (!unlock_dongles(coder))
+				stop_sim_locked(coder->sim, 1);
+		}
 	}
 	pthread_mutex_unlock(&coder->sim->mutex);
 	return (taken == 1);

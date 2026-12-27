@@ -63,3 +63,26 @@ int	register_request(t_coder *coder)
 		success = 0;
 	return (success);
 }
+
+/* Caller holds sim->mutex and the relevant dongle mutexes. */
+int	request_has_priority(const t_coder *coder)
+{
+	return (coder->left != coder->right
+		&& heap_peek(&coder->left->requests) == &coder->request
+		&& heap_peek(&coder->right->requests) == &coder->request);
+}
+
+/* Caller holds sim->mutex and both distinct dongle mutexes. */
+int	remove_request_locked(t_coder *coder)
+{
+	int	success;
+
+	if (coder->left == coder->right)
+		return (0);
+	success = heap_remove(&coder->left->requests, &coder->request);
+	if (!heap_remove(&coder->right->requests, &coder->request))
+		success = 0;
+	if (pthread_cond_broadcast(&coder->sim->condition) != 0)
+		success = 0;
+	return (success);
+}

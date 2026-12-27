@@ -30,6 +30,7 @@ static t_coder	*init_coders(t_sim *sim)
 		coders[i].request.coder_id = coders[i].id;
 		coders[i].request.arrival_order = 0;
 		coders[i].request.deadline = 0;
+		coders[i].initial_request_done = 0;
 		i++;
 	}
 	return (coders);

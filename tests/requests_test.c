@@ -181,6 +181,82 @@ static void	test_concurrent_registration(t_scheduler scheduler)
 	destroy_sim(sim);
 }
 
+static void	test_priority(t_scheduler scheduler)
+{
+	t_sim		*sim = fixture(scheduler);
+	t_coder		*a = &sim->coders[0];
+	t_request	other = {3, 0, 99};
+	t_request	copy = {1, 1, 100};
+
+	a->request = copy;
+	assert(pthread_mutex_lock(&sim->mutex) == 0);
+	assert(lock_dongles(a));
+	assert(!request_has_priority(a));
+	assert(heap_push(&a->left->requests, &a->request, scheduler));
+	assert(!request_has_priority(a));
+	assert(heap_remove(&a->left->requests, &a->request));
+	assert(heap_push(&a->right->requests, &a->request, scheduler));
+	assert(!request_has_priority(a));
+	assert(heap_push(&a->left->requests, &a->request, scheduler));
+	assert(request_has_priority(a));
+	assert(heap_push(&a->left->requests, &other, scheduler));
+	assert(!request_has_priority(a));
+	assert(heap_remove(&a->left->requests, &other));
+	assert(request_has_priority(a));
+	assert(heap_push(&a->right->requests, &other, scheduler));
+	assert(!request_has_priority(a));
+	assert(heap_remove(&a->right->requests, &other));
+	assert(request_has_priority(a));
+	assert(heap_remove(&a->right->requests, &a->request));
+	assert(heap_push(&a->right->requests, &copy, scheduler));
+	assert(!request_has_priority(a));
+	assert(heap_remove(&a->right->requests, &copy));
+	assert(heap_remove(&a->left->requests, &a->request));
+	assert(!request_has_priority(a));
+	assert_request(&a->request, copy);
+	assert(sim->next_arrival_order == 0);
+	assert(unlock_dongles(a));
+	a->right = a->left;
+	assert(pthread_mutex_lock(&a->left->mutex) == 0);
+	assert(heap_push(&a->left->requests, &a->request, scheduler));
+	assert(!request_has_priority(a));
+	assert(heap_remove(&a->left->requests, &a->request));
+	assert(pthread_mutex_unlock(&a->left->mutex) == 0);
+	assert(pthread_mutex_unlock(&sim->mutex) == 0);
+	assert_unlocked(sim);
+	destroy_sim(sim);
+}
+
+static void	test_remove_pair(void)
+{
+	t_sim		*sim = fixture(SCHEDULER_FIFO);
+	t_coder		*a = &sim->coders[0];
+	t_coder		*b = &sim->coders[1];
+	t_request	saved;
+
+	assert(attempt(a));
+	assert(attempt(b));
+	saved = a->request;
+	assert(pthread_mutex_lock(&sim->mutex) == 0);
+	assert(lock_dongles(a));
+	assert(remove_request_locked(a));
+	assert(heap_peek(&a->left->requests) == &b->request);
+	assert(heap_peek(&a->right->requests) == &b->request);
+	assert(!remove_request_locked(a));
+	assert_request(&a->request, saved);
+	assert(remove_request_locked(b));
+	assert(heap_push(&a->right->requests, &a->request, SCHEDULER_FIFO));
+	assert(!remove_request_locked(a));
+	assert(a->right->requests.size == 0);
+	assert(heap_push(&a->left->requests, &a->request, SCHEDULER_FIFO));
+	assert(!remove_request_locked(a));
+	assert(a->left->requests.size == 0);
+	assert(unlock_dongles(a));
+	assert(pthread_mutex_unlock(&sim->mutex) == 0);
+	assert_unlocked(sim);
+	destroy_sim(sim);
+}
+
 int	main(void)
 {
 	test_registration(SCHEDULER_FIFO);
@@ -189,6 +265,9 @@ int	main(void)
 	test_guards();
 	test_concurrent_registration(SCHEDULER_FIFO);
 	test_concurrent_registration(SCHEDULER_EDF);
-	puts("Registration, rollback, stable keys, limits and concurrency passed.");
+	test_priority(SCHEDULER_FIFO);
+	test_priority(SCHEDULER_EDF);
+	test_remove_pair();
+	puts("Registration, rollback, priority and pair removal checks passed.");
 	return (0);
 }

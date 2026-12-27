@@ -66,6 +66,7 @@ typedef struct s_coder
 	int			compile_count;
 	long long	last_compile_start;
 	t_request	request;
+	int			initial_request_done;
 }	t_coder;
 
 struct s_sim
@@ -80,6 +81,7 @@ struct s_sim
 	int				completed_coders;
 	long long		start_time;
 	unsigned long long	next_arrival_order;
+	int				initial_requests_registered;
 	pthread_t		monitor_thread;
 	pthread_mutex_t	mutex;
 	pthread_cond_t	condition;
@@ -116,5 +118,8 @@ int		heap_push(t_heap *heap, t_request *request, t_scheduler scheduler);
 t_request	*heap_peek(const t_heap *heap);
 int		heap_remove(t_heap *heap, const t_request *request);
 int		register_request(t_coder *coder);
+int		register_coder_request(t_coder *coder);
+int		request_has_priority(const t_coder *coder);
+int		remove_request_locked(t_coder *coder);
 
 #endif
