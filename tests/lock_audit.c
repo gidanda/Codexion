@@ -87,3 +87,9 @@ int	audit_cond_broadcast(pthread_cond_t *condition)
 	assert(depth >= 1 && held_ranks[0] == 0);
 	return (pthread_cond_broadcast(condition));
 }
+
+int audit_cond_signal(pthread_cond_t *condition)
+{
+    assert(depth == 1 && held_ranks[0] == 0);
+    return pthread_cond_signal(condition);
+}

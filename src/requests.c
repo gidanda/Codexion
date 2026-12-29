@@ -82,7 +82,5 @@ int	remove_request_locked(t_coder *coder)
 	success = heap_remove(&coder->left->requests, &coder->request);
 	if (!heap_remove(&coder->right->requests, &coder->request))
 		success = 0;
-	if (pthread_cond_broadcast(&coder->sim->condition) != 0)
-		success = 0;
 	return (success);
 }

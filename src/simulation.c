@@ -13,6 +13,7 @@ t_sim	*init_sim(const t_config *config)
 	sim->coders = NULL;
 	sim->dongles = NULL;
 	sim->dongles_initialized = 0;
+	sim->coder_conditions_initialized = 0;
 	sim->started = 0;
 	sim->stopped = 0;
 	sim->failed = 0;
@@ -31,8 +32,16 @@ t_sim	*init_sim(const t_config *config)
 		free(sim);
 		return (NULL);
 	}
+	if (pthread_cond_init(&sim->initial_condition, NULL) != 0)
+	{
+		pthread_cond_destroy(&sim->condition);
+		pthread_mutex_destroy(&sim->mutex);
+		free(sim);
+		return (NULL);
+	}
 	if (pthread_mutex_init(&sim->log_mutex, NULL) != 0)
 	{
+		pthread_cond_destroy(&sim->initial_condition);
 		pthread_cond_destroy(&sim->condition);
 		pthread_mutex_destroy(&sim->mutex);
 		free(sim);
@@ -48,6 +57,15 @@ t_sim	*init_sim(const t_config *config)
 
 void	destroy_sim(t_sim *sim)
 {
+	int	i;
+
+	i = 0;
+	while (i < sim->coder_conditions_initialized)
+	{
+		pthread_cond_destroy(&sim->coders[i].resource_condition);
+		i++;
+	}
+	pthread_cond_destroy(&sim->initial_condition);
 	pthread_cond_destroy(&sim->condition);
 	pthread_mutex_destroy(&sim->mutex);
 	pthread_mutex_destroy(&sim->log_mutex);
@@ -97,8 +115,17 @@ int	release_start(t_sim *sim, int abort_start)
 /* Caller must hold sim->mutex. */
 void	stop_sim_locked(t_sim *sim, int failed)
 {
+	int	i;
+
 	sim->stopped = 1;
 	if (failed)
 		sim->failed = 1;
 	pthread_cond_broadcast(&sim->condition);
+	pthread_cond_broadcast(&sim->initial_condition);
+	i = 0;
+	while (i < sim->coder_conditions_initialized)
+	{
+		pthread_cond_broadcast(&sim->coders[i].resource_condition);
+		i++;
+	}
 }

@@ -2,6 +2,28 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+static int	init_coder_conditions(t_sim *sim, t_coder *coders, int count)
+{
+	int	i;
+
+	while (sim->coder_conditions_initialized < count)
+	{
+		i = sim->coder_conditions_initialized;
+		if (pthread_cond_init(&coders[i].resource_condition, NULL) != 0)
+		{
+			while (sim->coder_conditions_initialized > 0)
+			{
+				sim->coder_conditions_initialized--;
+				i = sim->coder_conditions_initialized;
+				pthread_cond_destroy(&coders[i].resource_condition);
+			}
+			return (0);
+		}
+		sim->coder_conditions_initialized++;
+	}
+	return (1);
+}
+
 static t_coder	*init_coders(t_sim *sim)
 {
 	t_coder	*coders;
@@ -32,6 +54,11 @@ static t_coder	*init_coders(t_sim *sim)
 		coders[i].request.deadline = 0;
 		coders[i].initial_request_done = 0;
 		i++;
+	}
+	if (!init_coder_conditions(sim, coders, count))
+	{
+		free(coders);
+		return (NULL);
 	}
 	return (coders);
 }

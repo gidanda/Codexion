@@ -83,7 +83,7 @@ void	*monitor_routine(void *arg)
 		{
 			deadline.tv_sec = (coder_deadline(coder) + 1) / 1000;
 			deadline.tv_nsec = ((coder_deadline(coder) + 1) % 1000) * 1000000;
-			wait_dongle_change_locked(sim, &deadline);
+			wait_condition_locked(sim, &sim->condition, &deadline);
 		}
 	}
 	pthread_mutex_unlock(&sim->mutex);

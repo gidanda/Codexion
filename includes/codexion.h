@@ -67,6 +67,7 @@ typedef struct s_coder
 	long long	last_compile_start;
 	t_request	request;
 	int			initial_request_done;
+	pthread_cond_t	resource_condition;
 }	t_coder;
 
 struct s_sim
@@ -75,6 +76,7 @@ struct s_sim
 	t_coder			*coders;
 	t_dongle		*dongles;
 	int				dongles_initialized;
+	int				coder_conditions_initialized;
 	int				started;
 	int				stopped;
 	int				failed;
@@ -85,6 +87,7 @@ struct s_sim
 	pthread_t		monitor_thread;
 	pthread_mutex_t	mutex;
 	pthread_cond_t	condition;
+	pthread_cond_t	initial_condition;
 	pthread_mutex_t	log_mutex;
 };
 
@@ -100,7 +103,7 @@ int		lock_dongles(t_coder *coder);
 int		unlock_dongles(t_coder *coder);
 int		take_dongles(t_coder *coder);
 int		release_dongles(t_coder *coder);
-int		wait_dongle_change_locked(t_sim *sim,
+int		wait_condition_locked(t_sim *sim, pthread_cond_t *condition,
 			const struct timespec *deadline);
 int		timespec_before(const struct timespec *a, const struct timespec *b);
 void	stop_sim_locked(t_sim *sim, int failed);

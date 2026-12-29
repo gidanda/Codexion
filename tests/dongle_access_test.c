@@ -1,4 +1,5 @@
 #include "codexion.h"
+#include "coder_conditions.h"
 #include <assert.h>
 #include <limits.h>
 #include <stdio.h>
@@ -30,6 +31,7 @@ static t_sim	*fixture(t_scheduler scheduler, long long cooldown)
 		sim->coders[i] = (t_coder){.id = i + 1, .sim = sim,
 			.left = &sim->dongles[i], .right = &sim->dongles[1 - i],
 			.request = {i + 1, 0, 0}, .initial_request_done = 1};
+	init_test_coder_conditions(sim);
 	return (sim);
 }
 
@@ -106,7 +108,8 @@ static void	test_order(t_scheduler scheduler, int first, int equal_deadline)
 	sim->dongles[0].holder_id = 0;
 	sim->dongles[1].holder_id = 0;
 	assert(unlock_dongles(&sim->coders[0]));
-	assert(pthread_cond_broadcast(&sim->condition) == 0);
+	assert(pthread_cond_signal(&sim->coders[0].resource_condition) == 0);
+	assert(pthread_cond_signal(&sim->coders[1].resource_condition) == 0);
 	assert(pthread_mutex_unlock(&sim->mutex) == 0);
 	assert(pthread_join(threads[0], NULL) == 0);
 	assert(pthread_join(threads[1], NULL) == 0);
@@ -136,7 +139,8 @@ static void	test_stop(int cooldown, int failed)
 	assert(pthread_create(&thread, NULL, worker_routine, &worker) == 0);
 	wait_for_queue(sim, 1);
 	assert(pthread_mutex_lock(&sim->mutex) == 0);
-	assert(pthread_cond_broadcast(&sim->condition) == 0);
+	assert(pthread_cond_signal(&sim->coders[0].resource_condition) == 0);
+	assert(pthread_cond_signal(&sim->coders[1].resource_condition) == 0);
 	assert(pthread_mutex_unlock(&sim->mutex) == 0);
 	usleep(2000);
 	assert(pthread_mutex_lock(&sim->mutex) == 0);

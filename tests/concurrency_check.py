@@ -77,7 +77,7 @@ def build(args):
 
 def compile_lock_audit(output):
     replacements = ["mutex_init", "mutex_lock", "mutex_unlock", "cond_wait",
-                    "cond_timedwait", "cond_broadcast"]
+                    "cond_timedwait", "cond_broadcast", "cond_signal"]
     macros = [f"-Dpthread_{name}=audit_{name}" for name in replacements]
     objects = []
     for name in SOURCES:

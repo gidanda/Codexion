@@ -175,6 +175,7 @@ def main():
         assert not options.metadata_only and not options.burnout_only
         cases = [case for case in cases if not case[2]]
     report = {"metadata_only": options.metadata_only, "runs": [],
+              "log_output": "printf",
               "timestamp_over_10ms": 0, "print_over_10ms": 0,
               "print_samples": 0, "delivery_over_10ms": 0,
               "cooldown_early_runs": 0, "fixed_clock_pass": True}

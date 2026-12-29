@@ -1,4 +1,5 @@
 #include "codexion.h"
+#include "coder_conditions.h"
 #include <assert.h>
 #include <limits.h>
 #include <stdio.h>
@@ -27,6 +28,7 @@ static t_sim	*fixture(int count)
 		sim->coders[i] = (t_coder){.id = i + 1, .sim = sim,
 			.left = &sim->dongles[i], .right = &sim->dongles[(i + 1) % count],
 			.request = {i + 1, 0, 0}};
+	init_test_coder_conditions(sim);
 	return (sim);
 }
 

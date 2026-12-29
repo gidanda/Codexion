@@ -87,7 +87,8 @@ int	take_dongles(t_coder *coder)
 			deadline = NULL;
 			if (available_at.tv_sec || available_at.tv_nsec)
 				deadline = &available_at;
-			wait_dongle_change_locked(coder->sim, deadline);
+			wait_condition_locked(coder->sim,
+				&coder->resource_condition, deadline);
 		}
 	}
 	if (registered)
@@ -127,6 +128,27 @@ static int	clear_holders(t_coder *coder)
 	return (success);
 }
 
+/* Caller holds sim->mutex; only adjacent coders share these dongles. */
+static int	notify_neighbors(t_coder *coder)
+{
+	t_sim	*sim;
+	int		previous;
+	int		next;
+	int		success;
+
+	sim = coder->sim;
+	previous = coder->id - 2;
+	if (previous < 0)
+		previous = sim->config.number_of_coders - 1;
+	next = coder->id % sim->config.number_of_coders;
+	success = (pthread_cond_signal(
+			&sim->coders[previous].resource_condition) == 0);
+	if (next != previous && pthread_cond_signal(
+			&sim->coders[next].resource_condition) != 0)
+		success = 0;
+	return (success);
+}
+
 int	release_dongles(t_coder *coder)
 {
 	int	success;
@@ -141,7 +163,7 @@ int	release_dongles(t_coder *coder)
 	}
 	if (!success)
 		stop_sim_locked(coder->sim, 1);
-	else if (pthread_cond_broadcast(&coder->sim->condition) != 0)
+	else if (!notify_neighbors(coder))
 	{
 		success = 0;
 		stop_sim_locked(coder->sim, 1);

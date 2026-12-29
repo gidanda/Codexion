@@ -1,4 +1,5 @@
 #include "codexion.h"
+#include "coder_conditions.h"
 #include <assert.h>
 #include <errno.h>
 #include <limits.h>
@@ -14,6 +15,7 @@ static int				wait_failure;
 static int				stop_on_timeout;
 static int				advance_clock;
 static t_sim			*waiting_sim;
+static pthread_cond_t	*waiting_condition;
 
 /* Only action_time.c is compiled with clock_gettime and timedwait replaced. */
 int	test_clock_gettime(clockid_t clock, struct timespec *value)
@@ -28,7 +30,7 @@ int	test_clock_gettime(clockid_t clock, struct timespec *value)
 int	test_cond_timedwait(pthread_cond_t *condition, pthread_mutex_t *mutex,
 		const struct timespec *deadline)
 {
-	assert(condition == &waiting_sim->condition && mutex == &waiting_sim->mutex);
+	assert(condition == waiting_condition && mutex == &waiting_sim->mutex);
 	assert(deadline->tv_sec == expected_deadline.tv_sec);
 	assert(deadline->tv_nsec == expected_deadline.tv_nsec);
 	wait_calls++;
@@ -71,6 +73,24 @@ static void	test_deadline_calculation(void)
 	clock_failure = 0;
 }
 
+static void	test_large_epoch(void)
+{
+	const long long	seconds[] = {1700000000LL, 2147483647LL, 2147483648LL};
+	struct timespec	deadline;
+	long long		now;
+	int				i;
+
+	assert(sizeof(time_t) >= 8);
+	for (i = 0; i < 3; i++)
+	{
+		fake_time = (struct timespec){(time_t)seconds[i], 999999999};
+		assert(get_action_timing(INT_MAX, &now, &deadline));
+		assert(now == seconds[i] * 1000 + 999);
+		assert(deadline.tv_sec == seconds[i] + INT_MAX / 1000 + 1);
+		assert(deadline.tv_nsec == 646999999);
+	}
+}
+
 static t_sim	*fixture(void)
 {
 	t_config	config = {1, 500, 0, 0, 0, 1, 0, SCHEDULER_EDF};
@@ -82,6 +102,7 @@ static t_sim	*fixture(void)
 	sim->coders = malloc(sizeof(t_coder));
 	assert(sim->coders);
 	sim->coders[0] = (t_coder){.id = 1, .sim = sim};
+	init_test_coder_conditions(sim);
 	return (sim);
 }
 
@@ -91,6 +112,7 @@ static void	test_wait_deadlines(void)
 	struct timespec	deadline;
 
 	waiting_sim = sim;
+	waiting_condition = &sim->condition;
 	expected_deadline = (struct timespec){123, 456789000};
 	deadline = expected_deadline;
 	assert(pthread_mutex_lock(&sim->mutex) == 0);
@@ -101,11 +123,11 @@ static void	test_wait_deadlines(void)
 	notifications = 0;
 	expected_deadline = (struct timespec){1, 501123456};
 	deadline = expected_deadline;
-	assert(wait_dongle_change_locked(sim, &deadline));
+	assert(wait_condition_locked(sim, &sim->condition, &deadline));
 	assert(wait_calls == 1);
 	wait_calls = 0;
 	notifications = 1;
-	assert(wait_dongle_change_locked(sim, &deadline));
+	assert(wait_condition_locked(sim, &sim->condition, &deadline));
 	assert(wait_calls == 1);
 	wait_calls = 0;
 	notifications = 0;
@@ -151,6 +173,7 @@ static void	test_burnout_boundaries(void)
 	destroy_sim(sim);
 	sim = fixture();
 	waiting_sim = sim;
+	waiting_condition = &sim->condition;
 	fake_time = (struct timespec){1, 500000000};
 	expected_deadline = (struct timespec){1, 501000000};
 	wait_calls = 0;
@@ -193,6 +216,8 @@ static void	test_cooldown_rounding(void)
 	sim->coders[0] = (t_coder){.id = 1, .sim = sim,
 		.left = &sim->dongles[0], .right = &sim->dongles[1],
 		.request = {1, 0, 0}, .initial_request_done = 1};
+	sim->coders[1] = (t_coder){0};
+	init_test_coder_conditions(sim);
 	coder = &sim->coders[0];
 	coder->left->holder_id = 1;
 	coder->right->holder_id = 1;
@@ -205,6 +230,7 @@ static void	test_cooldown_rounding(void)
 	assert(!timespec_before(&coder->right->available_at,
 			&coder->left->available_at));
 	waiting_sim = sim;
+	waiting_condition = &coder->resource_condition;
 	expected_deadline = coder->left->available_at;
 	wait_calls = 0;
 	advance_clock = 1;
@@ -250,6 +276,13 @@ static void	test_cooldown_rounding(void)
 	assert(take_dongles(coder));
 	assert(wait_calls == 1 && fake_time.tv_sec == 3 && fake_time.tv_nsec == 0);
 	assert(release_dongles(coder));
+	assert(take_dongles(coder));
+	clock_failure = 1;
+	assert(!release_dongles(coder));
+	clock_failure = 0;
+	assert(sim->stopped && sim->failed);
+	assert(coder->left->holder_id == 0 && coder->right->holder_id == 0);
+	assert(coder->left->requests.size == 0 && coder->right->requests.size == 0);
 	advance_clock = 0;
 	destroy_sim(sim);
 }
@@ -270,6 +303,7 @@ static void	test_timespec_order(void)
 int	main(void)
 {
 	test_deadline_calculation();
+	test_large_epoch();
 	test_wait_deadlines();
 	test_burnout_boundaries();
 	test_zero_action();

@@ -23,7 +23,8 @@ int	register_coder_request(t_coder *coder)
 	while (!coder->sim->stopped
 		&& coder->sim->initial_requests_registered < target)
 	{
-		if (pthread_cond_wait(&coder->sim->condition, &coder->sim->mutex) != 0)
+		if (pthread_cond_wait(&coder->sim->initial_condition,
+				&coder->sim->mutex) != 0)
 			stop_sim_locked(coder->sim, 1);
 	}
 	if (!register_request(coder))
@@ -32,7 +33,7 @@ int	register_coder_request(t_coder *coder)
 	{
 		coder->initial_request_done = 1;
 		coder->sim->initial_requests_registered++;
-		if (pthread_cond_broadcast(&coder->sim->condition) != 0)
+		if (pthread_cond_broadcast(&coder->sim->initial_condition) != 0)
 			stop_sim_locked(coder->sim, 1);
 	}
 	return (1);
