@@ -50,9 +50,6 @@ static void	init_coder(t_coder *coder, t_sim *sim, int i)
 	coder->initial_request_done = 0;
 }
 
-/* (size_t)-1はその型の最大値 */
-/* それを'構造体1個のサイズ × 人数'が超えないか確認 */
-/* idを各コーダーに付与 */
 t_coder	*init_coders(t_sim *sim)
 {
 	t_coder	*coders;

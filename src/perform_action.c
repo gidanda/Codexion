@@ -27,12 +27,6 @@ static void	log_action(t_coder *coder, t_coder_state state, long long now)
 	pthread_mutex_unlock(&coder->sim->log_mutex);
 }
 
-/* stateが既定のものに含まれるか確認 */
-/* 停止していなければ現在時刻と終了時刻を計算 */
-/* 失敗した場合停止 */
-/* state、時刻更新 */
-/* ログ出力 */
-/* durationが0なら何もしない。0以外なら実際に待つ */
 int	perform_action(t_coder *coder, t_coder_state state, long long duration_ms)
 {
 	struct timespec	deadline;

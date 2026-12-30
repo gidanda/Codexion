@@ -20,7 +20,7 @@
 
 隣人通知①を本実装へ反映済み。条件変数は状態用・初回登録用・各coderの資源用に分け、ドングル解放時は隣人だけにsignalし、全体停止時はすべての待機先を起こす。取得からcompile開始までの連続ロック②は採用していない。
 
-採用直後のEDF270実行は全員達成。その後の要件照合でもEDF160・FIFO／EDF32・TSan50全体実行などが通過した。一方、最新の詳細観測版ではprintf完了最大10.044ms、最小観測版では受信最大6.338msとなった。その後、本体19ファイルはNorminette 3.3.60で全件OKとなった。tests／trialの提出上の整理は未完了。Norm対応後の状態は[norm-validation.md](norm-validation.md)、時間測定の経緯は[requirements-audit.md](requirements-audit.md)を参照する。
+採用直後のEDF270実行は全員達成。その後の要件照合でもEDF160・FIFO／EDF32・TSan50全体実行などが通過した。一方、最新の詳細観測版ではprintf完了最大10.044ms、最小観測版では受信最大6.338msとなった。その後、本体18ファイルはNorminette 3.3.60で全件OKとなった。tests／trialの提出上の整理は未完了。Norm対応後の状態は[norm-validation.md](norm-validation.md)、時間測定の経緯は[requirements-audit.md](requirements-audit.md)を参照する。
 
 英語READMEは現在の実装に合わせて作成済み。残る主な作業は差分の理解確認、Norm・提出規則、最終構成の確認とPDF照合。進捗はtasks.mdを更新する。
 
@@ -46,3 +46,5 @@
 - 設計判断が変わったら、design-decisions.mdと英語READMEの該当説明を更新する。
 - 実装・検証・理解確認が進んだら、tasks.mdを更新する。実装完了と理解確認は分けて扱う。
 - 検証記録には、対象の構成・条件・結果・限界を記す。以前の失敗や撤回した試行を、現在の結果と混ぜない。
+
+引数エラーの詳細表示は後に撤回し、現在は共通のエラーとUsage・入力ルールを表示する。関連する型・API・専用テストとconfig_numbers.cは削除し、解析をconfig.cへ統合した。

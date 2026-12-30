@@ -165,7 +165,7 @@ def main():
     invalid += [["0", *base[1:]], [*base[:-1], "FIFO"], base[:-1], base + ["extra"]]
     for index, args in enumerate(invalid):
         result = run([executable, *args], output / f"invalid-{index}", expected=1)
-        assert not result.stdout and result.stderr.startswith("Error: ")
+        assert not result.stdout and result.stderr.startswith("Error: invalid arguments.\nUsage: ")
         assert not re.search(r"Sanitizer|runtime error:", result.stderr)
         report["cli"].append({"args": args, "exit": 1})
     for scheduler in ("fifo", "edf"):

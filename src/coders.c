@@ -23,7 +23,6 @@ static void	*coder_routine(void *arg)
 	return (NULL);
 }
 
-/* 人数分のスレッドを立ち上げ */
 static int	start_coders(t_coder *coders, int count)
 {
 	int	created;
@@ -39,7 +38,6 @@ static int	start_coders(t_coder *coders, int count)
 	return (created);
 }
 
-/* 人数分のスレッドをjoin */
 static int	join_coders(t_coder *coders, int created)
 {
 	int	i;
@@ -73,9 +71,6 @@ static int	finish_coders(t_sim *sim, int created, int monitor_started)
 	return (success);
 }
 
-/* 配列確保 */
-/* コーダースレッド立ち上げ、成功人数を返す */
-/* コーダー人数分のjoin実行。失敗したら0を返す */
 int	run_coders(const t_config *config)
 {
 	t_sim	*sim;

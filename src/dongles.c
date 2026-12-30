@@ -13,7 +13,6 @@
 #include "codexion.h"
 #include <stdlib.h>
 
-/* ドングルの各値の初期化、採番 */
 int	init_dongles(t_sim *sim)
 {
 	int	i;

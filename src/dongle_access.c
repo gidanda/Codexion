@@ -41,8 +41,6 @@ static int	claim_dongles(t_coder *coder, struct timespec *available_at,
 	return (1);
 }
 
-/* 利用可能時刻取得 */
-/* 時刻条件満たしてたら保持者id更新 */
 /* Caller holds sim->mutex. No ownership is changed unless both are ready. */
 static int	try_take_dongles(t_coder *coder, struct timespec *available_at,
 		int *registered)
@@ -97,7 +95,6 @@ static int	wait_for_dongles(t_coder *coder, int *registered)
 	return (taken);
 }
 
-/* taken=0:まだ取得できない、1:両方取得できた、-1:エラー */
 int	take_dongles(t_coder *coder)
 {
 	int	taken;

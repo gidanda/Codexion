@@ -33,8 +33,6 @@ void	destroy_sim(t_sim *sim)
 	free(sim);
 }
 
-/* 起こされた時に条件が変わっていないか確認するためのループ */
-/* 開始も停止もされてない（まだ始まってないだけ）の時 */
 int	wait_for_start(t_sim *sim)
 {
 	int	can_start;

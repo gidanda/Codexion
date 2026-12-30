@@ -12,10 +12,6 @@
 
 #include "codexion.h"
 
-/* 要求コンパイル回数より少ない場合、コンパイル回数を増やす */
-/* 要求コンパイル回数を満たした場合、達成人数を増やす */
-/* 要求コンパイル済み人数を満たした場合、停止 */
-/* 続行できるかを確認し、ロック解除 */
 static int	record_compile_completion(t_coder *coder)
 {
 	t_sim	*sim;
@@ -63,8 +59,6 @@ static int	refactor_code(t_coder *coder)
 			coder->sim->config.time_to_refactor));
 }
 
-/* コーダーの行動ループ */
-/* ループの中断、再開を組み合わせてコーダーの交代 */
 void	run_actions(t_coder *coder)
 {
 	while (1)

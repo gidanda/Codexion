@@ -34,25 +34,6 @@ typedef struct s_config
 	t_scheduler	scheduler;
 }	t_config;
 
-typedef enum e_parse_error
-{
-	PARSE_OK,
-	PARSE_ARGUMENT_COUNT,
-	PARSE_INVALID_STATE,
-	PARSE_EMPTY,
-	PARSE_LEADING_ZERO,
-	PARSE_INVALID_FORMAT,
-	PARSE_OUT_OF_RANGE,
-	PARSE_ZERO_CODERS,
-	PARSE_INVALID_SCHEDULER
-}	t_parse_error;
-
-typedef struct s_parse_issue
-{
-	t_parse_error	kind;
-	int				arg_index;
-}	t_parse_issue;
-
 typedef struct s_sim	t_sim;
 
 typedef struct s_request
@@ -122,48 +103,45 @@ struct s_sim
 	pthread_mutex_t		log_mutex;
 };
 
-t_parse_error	parse_number(const char *str, long long max, long long *value);
-t_coder			*init_coders(t_sim *sim);
-t_coder			*earliest_coder(t_sim *sim);
-void			cancel_request_locked(t_coder *coder);
-int				parse_config(int argc, char **argv, t_config *config);
-int				parse_config_with_issue(int argc, char **argv, t_config *config,
-					t_parse_issue *issue);
-int				run_coders(const t_config *config);
-t_sim			*init_sim(const t_config *config);
-void			destroy_sim(t_sim *sim);
-int				wait_for_start(t_sim *sim);
-int				release_start(t_sim *sim, int abort_start);
-int				init_dongles(t_sim *sim);
-void			destroy_dongles(t_sim *sim);
-int				lock_dongles(t_coder *coder);
-int				unlock_dongles(t_coder *coder);
-int				take_dongles(t_coder *coder);
-int				release_dongles(t_coder *coder);
-int				wait_condition_locked(t_sim *sim, pthread_cond_t *condition,
-					const struct timespec *deadline);
-int				timespec_before(const struct timespec *a,
-					const struct timespec *b);
-void			stop_sim_locked(t_sim *sim, int failed);
-int				get_action_timing(long long duration_ms, long long *now_ms,
-					struct timespec *deadline);
-int				wait_until_locked(t_sim *sim, const struct timespec *deadline);
-int				perform_action(t_coder *coder, t_coder_state state,
-					long long duration_ms);
-void			run_actions(t_coder *coder);
-long long		coder_deadline(t_coder *coder);
-int				can_compile_locked(t_coder *coder, long long now);
-void			finish_sim_locked(t_sim *sim);
-void			wait_for_stop_locked(t_sim *sim);
-void			*monitor_routine(void *arg);
-void			heap_init(t_heap *heap);
-int				heap_push(t_heap *heap, t_request *request,
-					t_scheduler scheduler);
-t_request		*heap_peek(const t_heap *heap);
-int				heap_remove(t_heap *heap, const t_request *request);
-int				register_request(t_coder *coder);
-int				register_coder_request(t_coder *coder);
-int				request_has_priority(const t_coder *coder);
-int				remove_request_locked(t_coder *coder);
+t_coder		*init_coders(t_sim *sim);
+t_coder		*earliest_coder(t_sim *sim);
+void		cancel_request_locked(t_coder *coder);
+int			parse_config(int argc, char **argv, t_config *config);
+int			run_coders(const t_config *config);
+t_sim		*init_sim(const t_config *config);
+void		destroy_sim(t_sim *sim);
+int			wait_for_start(t_sim *sim);
+int			release_start(t_sim *sim, int abort_start);
+int			init_dongles(t_sim *sim);
+void		destroy_dongles(t_sim *sim);
+int			lock_dongles(t_coder *coder);
+int			unlock_dongles(t_coder *coder);
+int			take_dongles(t_coder *coder);
+int			release_dongles(t_coder *coder);
+int			wait_condition_locked(t_sim *sim, pthread_cond_t *condition,
+				const struct timespec *deadline);
+int			timespec_before(const struct timespec *a,
+				const struct timespec *b);
+void		stop_sim_locked(t_sim *sim, int failed);
+int			get_action_timing(long long duration_ms, long long *now_ms,
+				struct timespec *deadline);
+int			wait_until_locked(t_sim *sim, const struct timespec *deadline);
+int			perform_action(t_coder *coder, t_coder_state state,
+				long long duration_ms);
+void		run_actions(t_coder *coder);
+long long	coder_deadline(t_coder *coder);
+int			can_compile_locked(t_coder *coder, long long now);
+void		finish_sim_locked(t_sim *sim);
+void		wait_for_stop_locked(t_sim *sim);
+void		*monitor_routine(void *arg);
+void		heap_init(t_heap *heap);
+int			heap_push(t_heap *heap, t_request *request,
+				t_scheduler scheduler);
+t_request	*heap_peek(const t_heap *heap);
+int			heap_remove(t_heap *heap, const t_request *request);
+int			register_request(t_coder *coder);
+int			register_coder_request(t_coder *coder);
+int			request_has_priority(const t_coder *coder);
+int			remove_request_locked(t_coder *coder);
 
 #endif

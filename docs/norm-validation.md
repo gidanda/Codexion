@@ -2,7 +2,7 @@
 
 ## 対応範囲
 
-本体のsrc配下18個のCファイルとincludes/codexion.h、計19ファイルをNorminette 3.3.60で検査し、全件OK。Makefileのビルド対象と一致する範囲を対象とする。開発用tests／trialの提出対象整理は別タスクとして残す。
+本体のsrc配下17個のCファイルとincludes/codexion.h、計18ファイルをNorminette 3.3.60で検査し、全件OK。Makefileのビルド対象と一致する範囲を対象とする。開発用tests／trialの提出対象整理は別タスクとして残す。
 
 ```sh
 norminette src includes
@@ -26,7 +26,7 @@ uv tool run --from norminette==3.3.60 norminette src includes
 
 | 新規ファイル | 移した役割 |
 |---|---|
-| src/config_numbers.c | 数値文字列の事前検査・上限付き変換 |
+| src/config_numbers.c（後に統合） | 詳細エラーの撤回後、config.cへ統合 |
 | src/coder_init.c | コーダー配列・各要素・個別条件変数の初期化 |
 | src/sim_init.c | シミュレーションの初期値・同期資源の初期化と失敗時の巻き戻し |
 | src/dongle_wait.c（後に統合） | 資源待機は取得ループ内、要求取消はdongle_release.cへ統合 |
@@ -80,7 +80,6 @@ Norm対応前の控えと対応後を、1人・128人の2設定で交互に各12
 ## 検証コマンド
 
 ```sh
-python3 tests/argument_errors_check.py
 python3 tests/boundary_check.py --output /tmp/codexion-norm-boundary --repetitions 1
 python3 tests/concurrency_check.py --output /tmp/codexion-norm-concurrency --repetitions 1
 python3 tests/neighbor_condition_check.py --output /tmp/codexion-norm-channels
@@ -98,3 +97,9 @@ Norm対応直後の20ファイルから本体19ファイルへ整理した。all
 補助関数2つ・ヘッダーの公開宣言1つ・Cファイル1つを減らした。元のコメント本文、初期化・ロック順、待機条件と停止時の回収は維持する。Norminette 3.3.60で本体19ファイルすべてOK。
 
 コンパクト化後は、ASan／UBSan付き境界388項目・失敗注入86・回収36・CLI59、TSan4単体／結合＋50全体実行、ロック監査30、FIFO／EDF順序検査32を通過。既存コメントの本文保持、ビルド、不要な再リンクなし、git diff --checkも確認した。結果は/tmp/codexion-compact-boundary、/tmp/codexion-compact-concurrency、/tmp/codexion-compact-schedulerのreport.json。待機条件や時間計算の規則は変えておらず、時間精度の保留判断は引き継ぐ。
+
+## 共通の引数エラー表示へ復元
+
+ユーザーの指示で詳細エラー方式を撤回。enum・issue構造体・詳細API・表示用補助関数と専用テストを削除し、数値変換はconfig.cへ戻した。本体17C＋1ヘッダーの18ファイルがNormを通過する。入力許容規則と既存コメント本文は維持。直前までの詳細エラー検証件数は当時の記録として保持する。
+
+復元後はASan／UBSan付き解析境界388項目、失敗注入86実行、通常／停止後回収36実行、CLI59件と固定時計など6単体／結合プログラムが通過。共通メッセージを検証し、Normは終了コード0・18件OK。既存コメント本文とgit diff --checkも確認。結果は/tmp/codexion-simple-errors-boundary/report.json。

@@ -51,7 +51,7 @@ def fixed_clock_tests(output):
                      "src/action_time.c", "-o", str(obj)])
     executable = output / "fixed-clock-test"
     sources = [name for name in SOURCES if name not in
-               {"main", "config", "config_numbers", "coders", "coder_init",
+               {"main", "config", "coders", "coder_init",
                 "actions", "action_time"}]
     command(flags + ["tests/time_test.c", str(obj)]
             + [f"src/{source}.c" for source in sources]
