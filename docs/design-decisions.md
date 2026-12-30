@@ -426,6 +426,12 @@ Norminette 3.3.60による正式チェックを導入し、本体src／includes�
 
 本体のNorm通過と、提出リポジトリ全体の整理は区別する。開発用tests／trialは今回削除せず、提出構成を確定した後に全提出C／ヘッダーのNormを再確認する。検証結果は[norm-validation.md](norm-validation.md)。
 
+## 21. 短い補助関数を戻してファイルを1つ減らす
+
+ユーザーの「可読性を落とさずコンパクトに」の指示により、allocate_codersをinit_coders内へ、wait_for_resource_lockedをwait_for_dongles内へ戻す。どちらもNormの25行制限内であり、単純な処理を追うための別関数への移動が減る。残る停止時の要求取消をdongle_release.cへまとめ、dongle_wait.cを削除する。
+
+本体は18C＋1ヘッダーの19ファイル。初期化／失敗回収の順序、条件変数の分担、ロック順、入力・スケジューリング・時刻境界は維持する。それ以外の分割は25行／5関数制限と役割の分離に必要なので、無理に統合しない。Norm対応の経緯と検証はnorm-validation.mdへ追記する。
+
 ## 更新の方針
 
 ### 要求ヒープ接続後の検証で判明した問題

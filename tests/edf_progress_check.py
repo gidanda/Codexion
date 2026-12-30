@@ -20,7 +20,7 @@ def build(output, mode):
     objects = []
     for source in SOURCES:
         macros = []
-        if source in ("dongle_access", "dongle_wait") and mode.startswith("audit"):
+        if source in ("dongle_access", "dongle_release") and mode.startswith("audit"):
             macros = ["-Dregister_coder_request=audit_register_request",
                       "-Dremove_request_locked=audit_remove_request_locked"]
         if mode == "wake-control" and source == "perform_action":

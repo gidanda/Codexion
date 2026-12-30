@@ -125,8 +125,6 @@ struct s_sim
 t_parse_error	parse_number(const char *str, long long max, long long *value);
 t_coder			*init_coders(t_sim *sim);
 t_coder			*earliest_coder(t_sim *sim);
-void			wait_for_resource_locked(t_coder *coder,
-					const struct timespec *available_at);
 void			cancel_request_locked(t_coder *coder);
 int				parse_config(int argc, char **argv, t_config *config);
 int				parse_config_with_issue(int argc, char **argv, t_config *config,

@@ -9,7 +9,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 from build_support import SOURCES
 
-COMMON = [name for name in SOURCES if name not in ("dongle_access", "dongle_wait")]
+COMMON = [name for name in SOURCES if name not in ("dongle_access", "dongle_release")]
 
 
 def command(args):
@@ -21,7 +21,7 @@ def build(output, sanitized):
     flags += ["-g", "-fsanitize=address,undefined"] if sanitized else ["-O2"]
     suffix = "asan" if sanitized else "plain"
     objects = []
-    for source in ("dongle_access", "dongle_wait"):
+    for source in ("dongle_access", "dongle_release"):
         obj = output / f"{source}-{suffix}.o"
         command(flags + ["-Dregister_coder_request=audit_register_request",
                          "-Dremove_request_locked=audit_remove_request_locked",

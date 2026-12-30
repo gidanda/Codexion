@@ -72,8 +72,9 @@ static int	try_take_dongles(t_coder *coder, struct timespec *available_at,
 
 static int	wait_for_dongles(t_coder *coder, int *registered)
 {
-	struct timespec	available_at;
-	int				taken;
+	struct timespec			available_at;
+	const struct timespec	*deadline;
+	int						taken;
 
 	available_at.tv_sec = 0;
 	available_at.tv_nsec = 0;
@@ -85,7 +86,13 @@ static int	wait_for_dongles(t_coder *coder, int *registered)
 		if (taken < 0)
 			stop_sim_locked(coder->sim, 1);
 		else if (!taken)
-			wait_for_resource_locked(coder, &available_at);
+		{
+			deadline = NULL;
+			if (available_at.tv_sec || available_at.tv_nsec)
+				deadline = &available_at;
+			wait_condition_locked(coder->sim,
+				&coder->resource_condition, deadline);
+		}
 	}
 	return (taken);
 }

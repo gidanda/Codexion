@@ -2,7 +2,7 @@
 
 ## 対応範囲
 
-本体のsrc配下19個のCファイルとincludes/codexion.h、計20ファイルをNorminette 3.3.60で検査し、全件OK。Makefileのビルド対象と一致する範囲を対象とする。開発用tests／trialの提出対象整理は別タスクとして残す。
+本体のsrc配下18個のCファイルとincludes/codexion.h、計19ファイルをNorminette 3.3.60で検査し、全件OK。Makefileのビルド対象と一致する範囲を対象とする。開発用tests／trialの提出対象整理は別タスクとして残す。
 
 ```sh
 norminette src includes
@@ -14,7 +14,7 @@ norminette src includes
 uv tool run --from norminette==3.3.60 norminette src includes
 ```
 
-今回の実行環境にはuv経由でNorminetteを取得した。検査結果は/tmp/codexion-norm-final.txt、対応前の結果とソースの控えは/tmp/codexion-norm-beforeに保存した。
+今回の実行環境にはuv経由でNorminetteを取得した。コンパクト化後の検査結果は/tmp/codexion-compact-norm.txt、初回Norm対応後の結果は/tmp/codexion-norm-final.txt、対応前の結果とソースの控えは/tmp/codexion-norm-beforeに保存した。
 
 ## 変更
 
@@ -29,8 +29,8 @@ uv tool run --from norminette==3.3.60 norminette src includes
 | src/config_numbers.c | 数値文字列の事前検査・上限付き変換 |
 | src/coder_init.c | コーダー配列・各要素・個別条件変数の初期化 |
 | src/sim_init.c | シミュレーションの初期値・同期資源の初期化と失敗時の巻き戻し |
-| src/dongle_wait.c | 資源の通知／期限待ち、停止時の要求取り消し |
-| src/dongle_release.c | 保持者解除・クールダウン設定・隣人通知 |
+| src/dongle_wait.c（後に統合） | 資源待機は取得ループ内、要求取消はdongle_release.cへ統合 |
+| src/dongle_release.c | 保持者解除・クールダウン設定・隣人通知・停止時の要求取消 |
 | src/monitor_state.c | 最短期限の選択、compile開始可否、全員達成時の停止判断 |
 
 既存ファイルでも、設定の保存、単一コーダーの初期値設定、配列確保、スレッドのjoinと終了処理、取得条件成立時の保持者更新、燃え尽きログなどを補助関数へ整理した。
@@ -90,3 +90,11 @@ python3 tests/time_check.py --output /tmp/codexion-norm-time --repetitions 3
 ```
 
 各スイートのreport.jsonは対応する/tmpディレクトリに保存する。EDFの今回の修正後監査結果は/tmp/codexion-norm-edf-auditと/tmp/codexion-norm-edf-asanに分かれている。上記の現行コマンドは通常版と修正済み監査をまとめて実行できる。
+
+## 可読性を保ったコンパクト化
+
+Norm対応直後の20ファイルから本体19ファイルへ整理した。allocate_codersをinit_codersへ戻し、短い待機期限の選択をwait_for_dongles内へ戻した。どちらも25行以内で流れをまとめて読める。残るcancel_request_lockedをdongle_release.cへ移し、ドングル／要求の解放としてまとめ、dongle_wait.cを削除した。
+
+補助関数2つ・ヘッダーの公開宣言1つ・Cファイル1つを減らした。元のコメント本文、初期化・ロック順、待機条件と停止時の回収は維持する。Norminette 3.3.60で本体19ファイルすべてOK。
+
+コンパクト化後は、ASan／UBSan付き境界388項目・失敗注入86・回収36・CLI59、TSan4単体／結合＋50全体実行、ロック監査30、FIFO／EDF順序検査32を通過。既存コメントの本文保持、ビルド、不要な再リンクなし、git diff --checkも確認した。結果は/tmp/codexion-compact-boundary、/tmp/codexion-compact-concurrency、/tmp/codexion-compact-schedulerのreport.json。待機条件や時間計算の規則は変えておらず、時間精度の保留判断は引き継ぐ。

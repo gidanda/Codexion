@@ -50,13 +50,6 @@ static void	init_coder(t_coder *coder, t_sim *sim, int i)
 	coder->initial_request_done = 0;
 }
 
-static t_coder	*allocate_coders(int count)
-{
-	if ((size_t)count > (size_t)-1 / sizeof(t_coder))
-		return (NULL);
-	return (malloc(sizeof(t_coder) * (size_t)count));
-}
-
 /* (size_t)-1はその型の最大値 */
 /* それを'構造体1個のサイズ × 人数'が超えないか確認 */
 /* idを各コーダーに付与 */
@@ -67,7 +60,9 @@ t_coder	*init_coders(t_sim *sim)
 	int		count;
 
 	count = sim->config.number_of_coders;
-	coders = allocate_coders(count);
+	if ((size_t)count > (size_t)-1 / sizeof(t_coder))
+		return (NULL);
+	coders = malloc(sizeof(t_coder) * (size_t)count);
 	if (!coders)
 		return (NULL);
 	i = 0;

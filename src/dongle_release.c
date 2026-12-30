@@ -76,3 +76,16 @@ int	release_dongles(t_coder *coder)
 	pthread_mutex_unlock(&coder->sim->mutex);
 	return (success);
 }
+
+void	cancel_request_locked(t_coder *coder)
+{
+	if (!lock_dongles(coder))
+		stop_sim_locked(coder->sim, 1);
+	else
+	{
+		if (!remove_request_locked(coder))
+			stop_sim_locked(coder->sim, 1);
+		if (!unlock_dongles(coder))
+			stop_sim_locked(coder->sim, 1);
+	}
+}
