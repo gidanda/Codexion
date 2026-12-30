@@ -12,12 +12,11 @@
 
 #include "codexion.h"
 #include <errno.h>
-#include <limits.h>
 
-int	get_action_timing(long long duration_ms, long long *now_ms,
+int	get_action_timing(int duration_ms, long long *now_ms,
 		struct timespec *deadline)
 {
-	if (duration_ms < 0 || duration_ms > INT_MAX)
+	if (duration_ms < 0)
 		return (0);
 	if (clock_gettime(CLOCK_REALTIME, deadline) != 0)
 		return (0);

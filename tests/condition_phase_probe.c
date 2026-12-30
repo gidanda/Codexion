@@ -230,7 +230,7 @@ int	phase_take_dongles(t_coder *coder)
 	return (result);
 }
 
-int	phase_perform_action(t_coder *coder, t_coder_state state, long long duration)
+int	phase_perform_action(t_coder *coder, t_coder_state state, int duration)
 {
 	int	result;
 
@@ -295,14 +295,14 @@ int	phase_remove_request_locked(t_coder *coder)
 	return (result);
 }
 
-int	phase_action_timing(long long duration, long long *now,
+int	phase_action_timing(int duration, long long *now,
 		struct timespec *deadline)
 {
 	int	result;
 
 	result = get_action_timing(duration, now, deadline);
 	if (result)
-		event(ACTION_START, duration * 1000000,
+		event(ACTION_START, duration * 1000000LL,
 			(long long)deadline->tv_sec * 1000000000 + deadline->tv_nsec, 0);
 	return (result);
 }
@@ -317,7 +317,7 @@ int	phase_can_compile_locked(t_coder *coder, long long now)
 	return (result);
 }
 
-int	phase_dongle_timing(long long duration, long long *now,
+int	phase_dongle_timing(int duration, long long *now,
 		struct timespec *deadline)
 {
 	int	result;

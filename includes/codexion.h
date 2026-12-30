@@ -25,12 +25,12 @@ typedef enum e_scheduler
 typedef struct s_config
 {
 	int			number_of_coders;
-	long long	time_to_burnout;
-	long long	time_to_compile;
-	long long	time_to_debug;
-	long long	time_to_refactor;
+	int			time_to_burnout;
+	int			time_to_compile;
+	int			time_to_debug;
+	int			time_to_refactor;
 	int			number_of_compiles_required;
-	long long	dongle_cooldown;
+	int			dongle_cooldown;
 	t_scheduler	scheduler;
 }	t_config;
 
@@ -123,11 +123,11 @@ int			wait_condition_locked(t_sim *sim, pthread_cond_t *condition,
 int			timespec_before(const struct timespec *a,
 				const struct timespec *b);
 void		stop_sim_locked(t_sim *sim, int failed);
-int			get_action_timing(long long duration_ms, long long *now_ms,
+int			get_action_timing(int duration_ms, long long *now_ms,
 				struct timespec *deadline);
 int			wait_until_locked(t_sim *sim, const struct timespec *deadline);
 int			perform_action(t_coder *coder, t_coder_state state,
-				long long duration_ms);
+				int duration_ms);
 void		run_actions(t_coder *coder);
 long long	coder_deadline(t_coder *coder);
 int			can_compile_locked(t_coder *coder, long long now);

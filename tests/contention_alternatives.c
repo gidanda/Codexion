@@ -190,7 +190,7 @@ int	bench_take_dongles(t_coder *coder)
 	return (result);
 }
 
-int	bench_perform_action(t_coder *coder, t_coder_state state, long long duration)
+int	bench_perform_action(t_coder *coder, t_coder_state state, int duration)
 {
 	int	result;
 	long long	elapsed;

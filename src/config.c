@@ -14,8 +14,8 @@
 #include <limits.h>
 #include <string.h>
 
-static int	valid_number_prefix(const char *str, long long max,
-		long long *value)
+static int	valid_number_prefix(const char *str, int max,
+		int *value)
 {
 	if (!str || !value || max < 0)
 		return (0);
@@ -26,11 +26,11 @@ static int	valid_number_prefix(const char *str, long long max,
 	return (1);
 }
 
-static int	parse_number(const char *str, long long max,
-		long long *value)
+static int	parse_number(const char *str, int max,
+		int *value)
 {
-	long long	result;
-	int			digit;
+	int	result;
+	int	digit;
 
 	if (!valid_number_prefix(str, max, value))
 		return (0);
@@ -63,7 +63,7 @@ static int	parse_scheduler(const char *str, t_scheduler *scheduler)
 	return (1);
 }
 
-static int	parse_numeric_args(char **argv, long long *values)
+static int	parse_numeric_args(char **argv, int *values)
 {
 	int	i;
 
@@ -80,7 +80,7 @@ static int	parse_numeric_args(char **argv, long long *values)
 int	parse_config(int argc, char **argv, t_config *config)
 {
 	t_config	temporary;
-	long long	values[7];
+	int			values[7];
 
 	if (argc != 9 || !argv || !config)
 		return (0);
@@ -88,12 +88,12 @@ int	parse_config(int argc, char **argv, t_config *config)
 		return (0);
 	if (!parse_scheduler(argv[8], &temporary.scheduler))
 		return (0);
-	temporary.number_of_coders = (int)values[0];
+	temporary.number_of_coders = values[0];
 	temporary.time_to_burnout = values[1];
 	temporary.time_to_compile = values[2];
 	temporary.time_to_debug = values[3];
 	temporary.time_to_refactor = values[4];
-	temporary.number_of_compiles_required = (int)values[5];
+	temporary.number_of_compiles_required = values[5];
 	temporary.dongle_cooldown = values[6];
 	*config = temporary;
 	return (1);

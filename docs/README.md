@@ -8,6 +8,7 @@
 |---|---|
 | プロジェクト概要・ビルド・実行方法・同期設計 | [提出用の英語README](../README.md) |
 | Norm対応後の構成・検証 | [norm-validation.md](norm-validation.md) |
+| 数値型の役割と検証 | [numeric-types.md](numeric-types.md) |
 | 元の学習コメント | [learning-comments.md](learning-comments.md) |
 | Norm対応前のPDF要件チェック | [requirements-audit.md](requirements-audit.md) |
 | 現在の進捗と残作業 | [tasks.md](tasks.md) |

@@ -47,7 +47,7 @@ int	test_cond_timedwait(pthread_cond_t *condition, pthread_mutex_t *mutex,
 
 static void	test_deadline_calculation(void)
 {
-	const long long	durations[] = {0, 1, 999, 1000, 1501, INT_MAX};
+	const int		durations[] = {0, 1, 999, 1000, 1501, INT_MAX};
 	struct timespec	deadline;
 	long long		now;
 	long long		total;
@@ -57,7 +57,7 @@ static void	test_deadline_calculation(void)
 	for (i = 0; i < 6; i++)
 	{
 		assert(get_action_timing(durations[i], &now, &deadline));
-		total = 100999900000LL + durations[i] * 1000000;
+		total = 100999900000LL + durations[i] * 1000000LL;
 		assert(now == 100999);
 		assert(deadline.tv_sec == total / 1000000000);
 		assert(deadline.tv_nsec == total % 1000000000);
@@ -65,7 +65,7 @@ static void	test_deadline_calculation(void)
 	deadline = (struct timespec){7, 8};
 	now = 9;
 	assert(!get_action_timing(-1, &now, &deadline));
-	assert(!get_action_timing((long long)INT_MAX + 1, &now, &deadline));
+	assert(!get_action_timing(INT_MIN, &now, &deadline));
 	assert(now == 9 && deadline.tv_sec == 7 && deadline.tv_nsec == 8);
 	clock_failure = 1;
 	assert(!get_action_timing(1, &now, &deadline));
@@ -159,6 +159,12 @@ static void	test_burnout_boundaries(void)
 	assert(coder_deadline(coder) == 1700);
 	assert(can_compile_locked(coder, 1700));
 	assert(!can_compile_locked(coder, 1701));
+	coder->last_compile_start = 2147483648000LL;
+	sim->config.time_to_burnout = INT_MAX;
+	assert(coder_deadline(coder) == 2149631131647LL);
+	assert(can_compile_locked(coder, 2149631131647LL));
+	assert(!can_compile_locked(coder, 2149631131648LL));
+	sim->config.time_to_burnout = 500;
 	coder->last_compile_start = 0;
 	fake_time = (struct timespec){1, 500000000};
 	finish_sim_locked(sim);

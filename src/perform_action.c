@@ -27,7 +27,7 @@ static void	log_action(t_coder *coder, t_coder_state state, long long now)
 	pthread_mutex_unlock(&coder->sim->log_mutex);
 }
 
-int	perform_action(t_coder *coder, t_coder_state state, long long duration_ms)
+int	perform_action(t_coder *coder, t_coder_state state, int duration_ms)
 {
 	struct timespec	deadline;
 	long long		now;

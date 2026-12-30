@@ -438,6 +438,12 @@ Norminette 3.3.60による正式チェックを導入し、本体src／includes�
 
 t_parse_error・t_parse_issue・parse_config_with_issueと表示用補助関数を削除。数値変換も成功1／失敗0へ戻し、Normを満たしたままconfig.c内のstatic関数へ統合する。config_numbers.cと詳細メッセージ専用テストを削除する。入力の許容範囲、失敗時にconfigを変更しない規則、既存コメントの本文、実行時失敗の共通表示は維持する。本体は17C＋1ヘッダー。
 
+## 23. 設定値と期間はint、時刻・期限と要求順は広い型のままにする
+
+ユーザーの合意により、t_configの時間5項目、引数変換中の値、行動関数へ渡す期間をintへ変更する。入力上限は従来のINT_MAXのまま。時刻・燃え尽き期限・時刻差はlong long、要求順はunsigned long long、待機期限はtimespec、配列サイズはsize_tを維持する。
+
+上限を越える計算の前に検査してから桁を追加する。時刻変換は乗算前にlong longへキャストし、期間は秒とmsの余りに分けてtimespecへ加算する。実測用テストで全期間をナノ秒へ変換する計算は1000000LLを使う。詳細と検証は[numeric-types.md](numeric-types.md)。
+
 ## 更新の方針
 
 ### 要求ヒープ接続後の検証で判明した問題

@@ -53,6 +53,8 @@ Scheduler: fifo or edf.
 
 The program exits with status `1` without starting the simulation. The message does not distinguish the argument or the specific reason for rejection.
 
+Configuration values and action durations are stored as `int`. Integer millisecond timestamps and burnout deadlines use `long long`; request sequence numbers use `unsigned long long`. Exact wait deadlines use `struct timespec`.
+
 Zero durations are accepted. A required compile count of `0` produces a successful, silent exit after validating every argument, without creating threads. A single coder is accepted but cannot obtain two distinct dongles, so burns out when the deadline is exceeded.
 
 Examples:

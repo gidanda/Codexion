@@ -14,7 +14,7 @@ typedef struct s_worker
 	int		*order;
 }	t_worker;
 
-static t_sim	*fixture(t_scheduler scheduler, long long cooldown)
+static t_sim	*fixture(t_scheduler scheduler, int cooldown)
 {
 	t_config	config = {2, 1000, 0, 0, 0, 1, cooldown, scheduler};
 	t_sim		*sim = init_sim(&config);

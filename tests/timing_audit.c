@@ -37,7 +37,7 @@ t_sim	*timing_init_sim(const t_config *config)
 	return (init_sim(config));
 }
 
-int	timing_perform_action(t_coder *coder, t_coder_state state, long long duration)
+int	timing_perform_action(t_coder *coder, t_coder_state state, int duration)
 {
 	long long	start;
 	long long	slack;
@@ -46,7 +46,7 @@ int	timing_perform_action(t_coder *coder, t_coder_state state, long long duratio
 
 	start = clock_ns(CLOCK_MONOTONIC);
 	result = perform_action(coder, state, duration);
-	slack = clock_ns(CLOCK_MONOTONIC) - start - duration * 1000000;
+	slack = clock_ns(CLOCK_MONOTONIC) - start - duration * 1000000LL;
 	if (result)
 	{
 		pthread_mutex_lock(&coder->sim->mutex);
@@ -61,7 +61,7 @@ int	timing_perform_action(t_coder *coder, t_coder_state state, long long duratio
 	return (result);
 }
 
-int	timing_get_action_timing(long long duration, long long *now,
+int	timing_get_action_timing(int duration, long long *now,
 		struct timespec *deadline)
 {
 	int	result;
@@ -73,7 +73,7 @@ int	timing_get_action_timing(long long duration, long long *now,
 		released_ns[releasing->right->id] = released_ns[releasing->left->id];
 		released_realtime_ns[releasing->left->id]
 			= (long long)deadline->tv_sec * 1000000000 + deadline->tv_nsec
-			- duration * 1000000;
+			- duration * 1000000LL;
 		released_realtime_ns[releasing->right->id]
 			= released_realtime_ns[releasing->left->id];
 	}
@@ -95,9 +95,9 @@ static void	measure_cooldown(t_coder *coder, t_dongle *dongle)
 	if (!released_ns[dongle->id])
 		return ;
 	slack = take_ns - released_ns[dongle->id]
-		- coder->sim->config.dongle_cooldown * 1000000;
+		- coder->sim->config.dongle_cooldown * 1000000LL;
 	deadline_slack = take_realtime_ns - released_realtime_ns[dongle->id]
-		- coder->sim->config.dongle_cooldown * 1000000;
+		- coder->sim->config.dongle_cooldown * 1000000LL;
 	ms_slack = (take_realtime_ns
 			- (long long)dongle->available_at.tv_sec * 1000000000
 			- dongle->available_at.tv_nsec) / 1000000;
