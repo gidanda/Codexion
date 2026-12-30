@@ -10,9 +10,7 @@ import time
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCES = ["main", "config", "coders", "simulation", "dongles", "actions",
-           "perform_action", "action_time", "dongle_access", "monitor", "heap",
-           "requests", "initial_requests"]
+from build_support import SOURCES
 FLAGS = ["cc", "-Wall", "-Wextra", "-Werror", "-pthread", "-Iincludes"]
 
 
@@ -23,6 +21,7 @@ def build(output, metadata_only=False):
                     "take_dongles=timing_take_dongles",
                     "release_dongles=timing_release_dongles"],
         "dongle_access": ["get_action_timing=timing_get_action_timing"],
+        "dongle_release": ["get_action_timing=timing_get_action_timing"],
         "monitor": ["printf=timing_burnout_printf"],
     }
     if metadata_only:
@@ -51,8 +50,9 @@ def fixed_clock_tests(output):
                      "-Dpthread_cond_timedwait=test_cond_timedwait", "-c",
                      "src/action_time.c", "-o", str(obj)])
     executable = output / "fixed-clock-test"
-    sources = ["simulation", "dongles", "heap", "monitor", "perform_action",
-               "dongle_access", "requests", "initial_requests"]
+    sources = [name for name in SOURCES if name not in
+               {"main", "config", "config_numbers", "coders", "coder_init",
+                "actions", "action_time"}]
     command(flags + ["tests/time_test.c", str(obj)]
             + [f"src/{source}.c" for source in sources]
             + ["-o", str(executable)])

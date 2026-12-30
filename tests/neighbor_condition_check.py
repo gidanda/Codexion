@@ -25,7 +25,7 @@ def main():
             if source == 'main':
                 continue
             macros = []
-            if source == 'dongle_access':
+            if source == 'dongle_release':
                 macros = ['-Dpthread_cond_signal=test_neighbor_signal']
             elif source == 'simulation':
                 macros = ['-Dpthread_cond_broadcast=test_stop_broadcast']

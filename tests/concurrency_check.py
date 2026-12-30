@@ -8,9 +8,7 @@ import subprocess
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCES = ["main", "config", "coders", "simulation", "dongles", "actions",
-           "perform_action", "action_time", "dongle_access", "monitor", "heap", "requests",
-           "initial_requests"]
+from build_support import SOURCES
 FLAGS = ["cc", "-Wall", "-Wextra", "-Werror", "-pthread", "-O1", "-g",
          "-fsanitize=thread", "-Iincludes"]
 PROBE = r"""

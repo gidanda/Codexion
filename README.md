@@ -41,6 +41,16 @@ All eight positional arguments are mandatory:
 
 All durations are in milliseconds. Numeric arguments must be decimal digits in the range `0` to `INT_MAX`, except the coder count must be positive. Signs, whitespace, fractional values, empty values, and leading zeros other than the single digit `0` are rejected. Accepted counts remain subject to available memory and OS thread limits.
 
+Invalid input reports the first error only. The argument count is checked first; argument values are then checked from left to right. Diagnostics identify the argument, its value, and the violated rule, for example:
+
+```text
+Error: number_of_coders must be at least 1; got "0".
+Error: time_to_compile exceeds INT_MAX; got "2147483648".
+Error: scheduler must be exactly "fifo" or "edf"; got "unknown".
+```
+
+Empty values, leading zeros, non-digit characters, overflow, a zero coder count, and an invalid scheduler are distinguished. An argument-count error also prints usage. Parsing errors exit with status `1` without starting the simulation.
+
 Zero durations are accepted. A required compile count of `0` produces a successful, silent exit after validating every argument, without creating threads. A single coder is accepted but cannot obtain two distinct dongles, so burns out when the deadline is exceeded.
 
 Examples:
@@ -132,9 +142,11 @@ python3 tests/time_check.py --repetitions 3
 
 These checks write artifacts under `/tmp`. Run timing suites sequentially rather than alongside other tests. Some earlier comparison scripts target the source layout before the notification change; use the current commands in the [validation report](docs/neighbor-notification-validation.md).
 
-The latest notification-change validation passed 270 EDF runs, 50 ThreadSanitizer whole-program runs, 30 lock-order audits, and 86 injected-failure runs. Timing checks covered 84 runs, including 54 intentional burnouts: maximum measured `printf` completion delay was 5.071 ms and parent-process receipt delay was 6.734 ms, with no cooldown reuse before its deadline. Burnout delays are measured from the first expired integer millisecond under the inclusive deadline rule.
+The application sources pass Norminette 3.3.60. Regression validation after the refactor completed 160 EDF runs, 32 FIFO/EDF ordering checks, 50 ThreadSanitizer whole-program runs, 30 lock-order audits, and 86 injected-failure runs. Existing learning comments were retained outside function bodies, with their original text also archived in the documentation.
 
-See the [documentation index](docs/README.md) for requirements, design decisions, validation reports, and remaining work. The development notes are primarily in Japanese. Norm compliance and final submission checks remain separate tasks; the presence of this README does not mark the entire project as submission-ready.
+Timing remains an open validation item. After the refactor, detailed instrumentation measured a maximum `printf` completion delay of 10.050 ms, exceeding a strict 10 ms threshold in 34 of 54 intentional burnouts. Minimal observation measured a maximum receipt delay of 11.471 ms. An alternating comparison reproduced similar delays in both the pre-refactor and current implementations. Receipt and output completion measurements differ; these finite observations do not establish a timing guarantee. See the [Norm refactor report](docs/norm-validation.md) for conditions and results.
+
+See the [documentation index](docs/README.md) for requirements, design decisions, validation reports, and remaining work. The development notes are primarily in Japanese. The application source and header files pass Norminette 3.3.60 (`norminette src includes`). See the [Norm refactor report](docs/norm-validation.md) for the source split and regression results. Development-only test/trial files still need a submission decision, and final submission checks remain separate.
 
 ## Resources
 

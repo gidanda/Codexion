@@ -7,9 +7,9 @@ import subprocess
 
 
 ROOT = Path(__file__).resolve().parents[1]
-COMMON = ["main", "config", "coders", "simulation", "dongles", "actions",
-          "perform_action", "action_time", "monitor", "heap", "requests",
-          "initial_requests"]
+from build_support import SOURCES
+
+COMMON = [name for name in SOURCES if name not in ("dongle_access", "dongle_wait")]
 
 
 def command(args):
@@ -20,12 +20,15 @@ def build(output, sanitized):
     flags = ["cc", "-Wall", "-Wextra", "-Werror", "-pthread", "-Iincludes"]
     flags += ["-g", "-fsanitize=address,undefined"] if sanitized else ["-O2"]
     suffix = "asan" if sanitized else "plain"
-    obj = output / f"access-{suffix}.o"
+    objects = []
+    for source in ("dongle_access", "dongle_wait"):
+        obj = output / f"{source}-{suffix}.o"
+        command(flags + ["-Dregister_coder_request=audit_register_request",
+                         "-Dremove_request_locked=audit_remove_request_locked",
+                         "-c", f"src/{source}.c", "-o", str(obj)])
+        objects.append(str(obj))
     exe = output / f"audited-{suffix}"
-    command(flags + ["-Dregister_coder_request=audit_register_request",
-                    "-Dremove_request_locked=audit_remove_request_locked",
-                    "-c", "src/dongle_access.c", "-o", str(obj)])
-    command(flags + ["tests/scheduler_audit.c", str(obj)]
+    command(flags + ["tests/scheduler_audit.c", *objects]
             + [f"src/{name}.c" for name in COMMON] + ["-o", str(exe)])
     return exe
 

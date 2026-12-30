@@ -11,6 +11,7 @@ static void	check(char **argv, int argc, int expected)
 {
 	t_config	config;
 	t_config	before;
+	t_parse_issue	issue;
 	int			result;
 
 	memset(&config, 0x5a, sizeof(config));
@@ -28,6 +29,15 @@ static void	check(char **argv, int argc, int expected)
 		assert(config.time_to_refactor == strtoll(argv[5], NULL, 10));
 		assert(config.number_of_compiles_required == strtoll(argv[6], NULL, 10));
 		assert(config.dongle_cooldown == strtoll(argv[7], NULL, 10));
+	}
+	issue = (t_parse_issue){PARSE_INVALID_STATE, -1};
+	assert(parse_config_with_issue(argc, argv, &config, &issue) == expected);
+	if (expected)
+		assert(issue.kind == PARSE_OK && issue.arg_index == 0);
+	else
+	{
+		assert(issue.kind != PARSE_OK && issue.arg_index >= 0);
+		assert(memcmp(&config, &before, sizeof(config)) == 0);
 	}
 	checks++;
 }

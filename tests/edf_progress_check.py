@@ -10,9 +10,7 @@ from scheduler_check import command, verify
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCES = ["main", "config", "coders", "simulation", "dongles", "actions",
-           "perform_action", "action_time", "dongle_access", "monitor", "heap",
-           "requests", "initial_requests"]
+from build_support import SOURCES
 FLAGS = ["cc", "-Wall", "-Wextra", "-Werror", "-pthread", "-Iincludes"]
 
 
@@ -22,7 +20,7 @@ def build(output, mode):
     objects = []
     for source in SOURCES:
         macros = []
-        if source == "dongle_access" and mode.startswith("audit"):
+        if source in ("dongle_access", "dongle_wait") and mode.startswith("audit"):
             macros = ["-Dregister_coder_request=audit_register_request",
                       "-Dremove_request_locked=audit_remove_request_locked"]
         if mode == "wake-control" and source == "perform_action":

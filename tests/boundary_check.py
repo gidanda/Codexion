@@ -8,9 +8,7 @@ import subprocess
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCES = ["main", "config", "coders", "simulation", "dongles", "actions",
-           "perform_action", "action_time", "dongle_access", "monitor", "heap",
-           "requests", "initial_requests"]
+from build_support import SOURCES
 FLAGS = ["cc", "-Wall", "-Wextra", "-Werror", "-pthread", "-g",
          "-fsanitize=address,undefined", "-Iincludes"]
 MACROS = ["malloc=audit_malloc", "free=audit_free",
@@ -167,7 +165,7 @@ def main():
     invalid += [["0", *base[1:]], [*base[:-1], "FIFO"], base[:-1], base + ["extra"]]
     for index, args in enumerate(invalid):
         result = run([executable, *args], output / f"invalid-{index}", expected=1)
-        assert not result.stdout and result.stderr.startswith("Error: invalid arguments.")
+        assert not result.stdout and result.stderr.startswith("Error: ")
         assert not re.search(r"Sanitizer|runtime error:", result.stderr)
         report["cli"].append({"args": args, "exit": 1})
     for scheduler in ("fifo", "edf"):
