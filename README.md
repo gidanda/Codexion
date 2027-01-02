@@ -12,7 +12,7 @@ The project explores shared memory, resource ownership, synchronization, and req
 
 ### Build
 
-Use a POSIX environment with a C compiler, Make, and pthread support. Development and the recorded validation were performed on macOS. No additional library or installation step is required; Libft is not used.
+Use a POSIX environment with a C compiler, Make, and pthread support. The project was developed and tested on macOS. No additional library or installation step is required; Libft is not used.
 
 ```sh
 make
@@ -95,9 +95,9 @@ Each dongle has a request heap of capacity two, corresponding to its two adjacen
 - **FIFO:** earlier arrival number first, then lower coder ID.
 - **EDF:** earlier burnout deadline first, then earlier arrival number, then lower coder ID. Before the first compile, the deadline is based on simulation start.
 
-A grant requires the coder's request to be first in both heaps. A later request cannot bypass an earlier one on either dongle. The first requests are registered in odd-ID order followed by even-ID order; second requests wait until every initial request has been registered. Subsequent registration follows actual request arrival.
+A grant requires the coder's request to be first in both heaps. A request cannot bypass a higher-priority request under the selected scheduler on either dongle. The first requests are registered in odd-ID order followed by even-ID order; second requests wait until every initial request has been registered. Subsequent registration follows actual request arrival.
 
-The EDF requirement is continued progress when parameters are feasible. The implementation combines deadline priority, initial request ordering, and targeted wakeups to address starvation and avoid unnecessary contention. The latest validation completed all 270 EDF runs, including the previously failing large populations. This is finite validation, not a proof for every parameter set or OS execution order. Infeasible workloads can still burn out.
+The implementation combines deadline priority, initial request ordering, and targeted wakeups to address starvation and avoid unnecessary contention. Infeasible workloads can still burn out.
 
 ### Cooldown and burnout detection
 
@@ -105,7 +105,7 @@ Cooldown deadlines are stored as `struct timespec`. Acquisition compares the exa
 
 The monitor checks the earliest burnout deadline and sleeps until it must check again. Compile admission also checks the deadline under the simulation mutex before replacing the previous start time. Equality is accepted: a coder burns out when the current integer millisecond is strictly greater than the deadline. The monitor therefore waits until deadline plus 1 ms.
 
-Action waits use absolute deadlines and recheck after notifications. `CLOCK_REALTIME` matches the default condition-variable clock; `gettimeofday` supplies the simulation start time. The implementation targets the required 10 ms burnout reporting precision. OS scheduling, clock adjustments, and output load affect actual timing; recorded measurements and their limits are documented below.
+Action waits use absolute deadlines and recheck after notifications. `CLOCK_REALTIME` matches the default condition-variable clock; `gettimeofday` supplies the simulation start time. OS scheduling, clock adjustments, and output load affect actual timing. Development measurements included burnout output completion delays above 10 ms; the implementation does not provide a hard timing guarantee.
 
 ### Logging and shutdown
 
@@ -132,26 +132,6 @@ For example, if coder 3 releases both dongles in a five-coder ring, only coders 
 
 The monitor reads deadlines under that mutex, and coders update compile start times under it. A compile start extends its deadline, so the monitor may safely wake at the previously calculated earlier deadline and recalculate. Initial registration uses its own broadcasts; global stop broadcasts to the shared channels and all initialized coder resource channels. Conditions are initialized before thread creation and destroyed after joins.
 
-## Validation and project documentation
-
-Build and run the simulation with `make`; Python is needed only for the optional development checks. Sanitizer checks also require compiler/runtime support for AddressSanitizer, UndefinedBehaviorSanitizer, or ThreadSanitizer.
-
-```sh
-python3 tests/neighbor_condition_check.py
-python3 tests/boundary_check.py --repetitions 1
-python3 tests/concurrency_check.py --repetitions 1
-python3 tests/edf_progress_check.py
-python3 tests/time_check.py --repetitions 3
-```
-
-These checks write artifacts under `/tmp`. Run timing suites sequentially rather than alongside other tests. Some earlier comparison scripts target the source layout before the notification change; use the current commands in the [validation report](docs/neighbor-notification-validation.md).
-
-The application sources pass Norminette 3.3.60. Regression validation after the refactor completed 160 EDF runs, 32 FIFO/EDF ordering checks, 50 ThreadSanitizer whole-program runs, 30 lock-order audits, and 86 injected-failure runs. Learning comments moved outside function bodies during the Norm refactor were later removed at the author's request; their original text remains archived in the documentation.
-
-Timing remains an open validation item. After the refactor, detailed instrumentation measured a maximum `printf` completion delay of 10.050 ms, exceeding a strict 10 ms threshold in 34 of 54 intentional burnouts. Minimal observation measured a maximum receipt delay of 11.471 ms. An alternating comparison reproduced similar delays in both the pre-refactor and current implementations. Receipt and output completion measurements differ; these finite observations do not establish a timing guarantee. See the [Norm refactor report](docs/norm-validation.md) for conditions and results.
-
-See the [documentation index](docs/README.md) for requirements, design decisions, validation reports, and remaining work. The development notes are primarily in Japanese. The application source and header files pass Norminette 3.3.60 (`norminette src includes`). See the [Norm refactor report](docs/norm-validation.md) for the source split and regression results. Development-only test/trial files still need a submission decision, and final submission checks remain separate.
-
 ## Resources
 
 - [Apple: pthread_create manual](https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/pthread_create.3.html) — thread creation and routine execution.
@@ -164,4 +144,4 @@ See the [documentation index](docs/README.md) for requirements, design decisions
 
 OpenAI ChatGPT/Codex was used throughout development for explanations of processes, threads, memory, mutexes, and condition variables; discussion of data ownership, scheduling, timing, and shutdown; and assistance writing and revising C code across argument parsing, initialization, thread lifecycle, actions, dongle access, request heaps, monitoring, and logging.
 
-It also assisted with test harnesses, sanitizer and failure-injection checks, contention and timing experiments, interpreting results, extracting and translating the assignment, and writing design notes and this README. Design choices were discussed with the author and changes were reviewed incrementally. Remaining code-understanding and submission checks are tracked in the development task list; AI assistance does not replace that review.
+It also assisted with validation, interpreting results, understanding the assignment, and writing this README. Design choices were discussed with the author, and code changes were reviewed incrementally.
